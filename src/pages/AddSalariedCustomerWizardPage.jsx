@@ -10,7 +10,7 @@ import Skeleton from '../components/ui/Skeleton';
 import { CheckCircle2, Check, Pencil, Landmark, FileText, Lightbulb, AlertCircle, Wallet, UserPlus } from 'lucide-react';
 import PanRecordPanel from '../components/ui/PanRecordPanel';
 import PanManualDetailsFields from '../components/PanManualDetailsFields';
-import { manualDetailsState, manualDetailsMessage, PINCODE_RE } from '../utils/panManualDetails';
+import { manualDetailsState, manualDetailsMessage, normalizeManualFields, PINCODE_RE } from '../utils/panManualDetails';
 import { hasCarriedOverIdentity } from '../utils/caseIdentity';
 import { decideCaseUrlSync } from '../utils/caseUrlSync';
 import api from '../api/axiosInstance';
@@ -166,11 +166,12 @@ const AddSalariedCustomerWizardPage = () => {
   // panManualMap = 'primary' / co-applicant row index -> the vendor that actually served that PAN lacks them.
   const [panManualDefault, setPanManualDefault] = useState(false);
   const [panManualMap, setPanManualMap] = useState({});
-  const markPanManual = (key, value) => setPanManualMap(prev => ({ ...prev, [key]: !!value }));
+  // Both hold `{ gender, pincode }` (which of the two the vendor lacks) or false; see utils/panManualDetails.js.
+  const markPanManual = (key, fields) => setPanManualMap(prev => ({ ...prev, [key]: normalizeManualFields(fields) }));
   useEffect(() => {
     let cancelled = false;
     api.get('/external/pan/provider-status')
-      .then(res => { if (!cancelled) setPanManualDefault(!!res.data?.manual_details_required); })
+      .then(res => { if (!cancelled) setPanManualDefault(normalizeManualFields(res.data?.manual_fields)); })
       .catch(() => { /* never blocks the wizard: no flag = the vendor supplies them, as before */ });
     return () => { cancelled = true; };
   }, []);
@@ -489,7 +490,7 @@ const AddSalariedCustomerWizardPage = () => {
         case_id: draft.targetCaseId,
       });
       setConsentRequest({ id: result.id, status: result.status });
-      markPanManual('primary', result.pan_details_manual);
+      markPanManual('primary', result.pan_manual_fields);
       toast.success(`Consent OTP sent via SMS to ${mobile}. Waiting for the customer to approve.`);
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Failed to send consent request';
@@ -557,7 +558,7 @@ const AddSalariedCustomerWizardPage = () => {
         applicant_id: targetAppId,
       });
       setCoappConsent((prev) => ({ ...prev, [index]: { id: result.id, status: result.status } }));
-      markPanManual(index, result.pan_details_manual);
+      markPanManual(index, result.pan_manual_fields);
       toast.success(`Consent OTP sent via SMS to ${app.mobile}. Waiting for them to approve.`);
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Failed to send consent request';
@@ -633,7 +634,7 @@ const AddSalariedCustomerWizardPage = () => {
         pincode: (isCoapplicant && idx !== null ? formData.applicants[idx]?.pincode : formData.pincode) || undefined,
       });
       const data = res.data;
-      markPanManual(isCoapplicant && idx !== null ? idx : 'primary', data.manual_details_required);
+      markPanManual(isCoapplicant && idx !== null ? idx : 'primary', data.manual_fields);
 
       const entityName = data.name || '';
       const entityDob = toDateInputValue(data.dob);
@@ -907,14 +908,14 @@ const AddSalariedCustomerWizardPage = () => {
   // Gender + pincode typed in by the user, only when the vendor that served the PAN did not return them.
   const primaryManual = manualDetailsState({
     pan: formData.business_pan,
-    manualFlag: panManualMap.primary ?? panManualDefault,
+    manual: panManualMap.primary ?? panManualDefault,
     verified: formData.pan_verified,
     gender: formData.gender,
     pincode: formData.pincode,
   });
   const coManual = (a, i) => manualDetailsState({
     pan: a.pan_number,
-    manualFlag: panManualMap[i] ?? panManualDefault,
+    manual: panManualMap[i] ?? panManualDefault,
     verified: a.pan_verified,
     gender: a.gender,
     pincode: a.pincode,
@@ -1228,6 +1229,7 @@ const AddSalariedCustomerWizardPage = () => {
                             idPrefix="primary_"
                             pincode={formData.pincode}
                             gender={formData.gender}
+                            showPincode={primaryManual.showPincode}
                             showGender={primaryManual.showGender}
                             onPincodeChange={handlePincodeChange}
                             onPincodeBlur={handlePincodeBlur}
@@ -1439,6 +1441,7 @@ const AddSalariedCustomerWizardPage = () => {
                                     style={{ marginBottom: 16 }}
                                     pincode={app.pincode}
                                     gender={app.gender}
+                                    showPincode={coManual(app, realIdx).showPincode}
                                     showGender={coManual(app, realIdx).showGender}
                                     onPincodeChange={(v) => updateApplicantRow(realIdx, 'pincode', v)}
                                     onPincodeBlur={() => {}}

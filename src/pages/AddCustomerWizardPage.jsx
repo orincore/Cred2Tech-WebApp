@@ -11,7 +11,7 @@ import Skeleton from '../components/ui/Skeleton';
 import { CheckCircle2, ChevronRight, Check, AlertCircle, Landmark, SatelliteDish, Clock, Pencil, Wallet, UserPlus } from 'lucide-react';
 import PanRecordPanel from '../components/ui/PanRecordPanel';
 import PanManualDetailsFields from '../components/PanManualDetailsFields';
-import { manualDetailsState, manualDetailsMessage, PINCODE_RE } from '../utils/panManualDetails';
+import { manualDetailsState, manualDetailsMessage, normalizeManualFields, PINCODE_RE } from '../utils/panManualDetails';
 import { decideCaseUrlSync } from '../utils/caseUrlSync';
 import GstAnalyticsForm from '../components/GstAnalyticsForm';
 import ItrAnalyticsForm from '../components/ItrAnalyticsForm';
@@ -290,11 +290,12 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
   //                      lacks them (from the consent and verify responses); beats the default for that person
   const [panManualDefault, setPanManualDefault] = useState(false);
   const [panManualMap, setPanManualMap] = useState({});
-  const markPanManual = (key, value) => setPanManualMap(prev => ({ ...prev, [key]: !!value }));
+  // Both hold `{ gender, pincode }` (which of the two the vendor lacks) or false; see utils/panManualDetails.js.
+  const markPanManual = (key, fields) => setPanManualMap(prev => ({ ...prev, [key]: normalizeManualFields(fields) }));
   useEffect(() => {
     let cancelled = false;
     api.get('/external/pan/provider-status')
-      .then(res => { if (!cancelled) setPanManualDefault(!!res.data?.manual_details_required); })
+      .then(res => { if (!cancelled) setPanManualDefault(normalizeManualFields(res.data?.manual_fields)); })
       .catch(() => { /* never blocks the wizard: no flag = the vendor supplies them, as before */ });
     return () => { cancelled = true; };
   }, []);
@@ -798,7 +799,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         case_id: draft.targetCaseId,
       });
       setConsentRequest({ id: result.id, status: result.status });
-      markPanManual('primary', result.pan_details_manual);
+      markPanManual('primary', result.pan_manual_fields);
       toast.success(`Consent OTP sent via SMS to ${mobile}. Waiting for the customer to approve.`);
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Failed to send consent request';
@@ -856,7 +857,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         customer_id: draft.targetCustomerId,
         case_id: draft.targetCaseId,
       });
-      markPanManual('primary', result.pan_details_manual);
+      markPanManual('primary', result.pan_manual_fields);
       setSelfConsentModal({
         target: 'primary',
         id: result.id,
@@ -946,7 +947,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         applicant_id: targetAppId,
       });
       setCoappConsent((prev) => ({ ...prev, [index]: { id: result.id, status: result.status } }));
-      markPanManual(index, result.pan_details_manual);
+      markPanManual(index, result.pan_manual_fields);
       toast.success(`Consent OTP sent via SMS to ${app.mobile}. Waiting for them to approve.`);
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Failed to send consent request';
@@ -985,7 +986,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         case_id: targetCaseId,
         applicant_id: targetAppId,
       });
-      markPanManual(index, result.pan_details_manual);
+      markPanManual(index, result.pan_manual_fields);
       setSelfConsentModal({
         target: index,
         id: result.id,
@@ -1074,7 +1075,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         pincode: (isCoapplicant ? formData.applicants[idx]?.pincode : formData.pincode) || undefined,
       });
       const data = res.data;
-      markPanManual(isCoapplicant ? idx : 'primary', data.manual_details_required);
+      markPanManual(isCoapplicant ? idx : 'primary', data.manual_fields);
 
       const entityName = data.name || '';
       const entityDob = toDateInputValue(data.dob);
@@ -1681,14 +1682,14 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
   // Gender + pincode typed in by the user, only when the vendor that served the PAN did not return them.
   const primaryManual = manualDetailsState({
     pan: formData.business_pan,
-    manualFlag: panManualMap.primary ?? panManualDefault,
+    manual: panManualMap.primary ?? panManualDefault,
     verified: formData.pan_verified,
     gender: formData.gender,
     pincode: formData.pincode,
   });
   const coManual = (a, i) => manualDetailsState({
     pan: a.pan_number,
-    manualFlag: panManualMap[i] ?? panManualDefault,
+    manual: panManualMap[i] ?? panManualDefault,
     verified: a.pan_verified,
     gender: a.gender,
     pincode: a.pincode,
@@ -2065,6 +2066,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
                             idPrefix="primary_"
                             pincode={formData.pincode}
                             gender={formData.gender}
+                            showPincode={primaryManual.showPincode}
                             showGender={primaryManual.showGender}
                             onPincodeChange={handlePincodeChange}
                             onPincodeBlur={handlePincodeBlur}
@@ -2331,6 +2333,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
                                     style={{ marginBottom: 16 }}
                                     pincode={app.pincode}
                                     gender={app.gender}
+                                    showPincode={coManual(app, realIdx).showPincode}
                                     showGender={coManual(app, realIdx).showGender}
                                     onPincodeChange={(v) => updateApplicantRow(realIdx, 'pincode', v)}
                                     onPincodeBlur={() => {}}
