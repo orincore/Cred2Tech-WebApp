@@ -7,7 +7,7 @@ const EmptyState = ({
   description = 'No data available.',
   action,
 }) => (
-  <div style={{
+  <div className="c2t-empty" style={{
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -16,7 +16,7 @@ const EmptyState = ({
     gap: 12,
     textAlign: 'center',
   }}>
-    <div style={{
+    <div className="c2t-empty-icon" style={{
       width: 60,
       height: 60,
       borderRadius: '50%',

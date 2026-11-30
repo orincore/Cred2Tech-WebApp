@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation, matchPath } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import MsmeSidebar from '../components/layout/MsmeSidebar';
@@ -12,6 +12,10 @@ import { useTheme } from '../context/ThemeContext';
 import { getInitials } from '../utils/helpers';
 import { TOAST_OPTIONS } from '../constants/toastOptions';
 import PageTour from '../components/tour/PageTour';
+import TopBarStatus from '../components/layout/TopBarStatus';
+import MobileTabBar, { TAB_BAR_HEIGHT, tabBarVisible, useKeyboardOpen } from '../components/layout/MobileTabBar';
+import { tabsForRole, TAB_BAR_HIDDEN_ON } from '../constants/mobileTabs';
+import { ROUTE_TITLES } from '../routes/routeTitles';
 
 // First-time-visit walkthrough of the app shell itself (nav, search, theme
 // toggle, profile row) — separate step lists for desktop (sidebar is always
@@ -28,6 +32,8 @@ const DESKTOP_NAV_STEPS = [
 ];
 
 const MOBILE_NAV_STEPS = [
+  // Only one of these two targets exists on a given screen (the bottom bar's "More" replaces the top-bar menu button), so the other step is dropped.
+  { target: '[data-tour="mobile-more-button"]', title: 'Open the menu', description: 'Tap More any time for everything that is not on the bottom bar, like your profile, team, reports and settings. The bar itself takes you to the places you use most.', placement: 'top' },
   { target: '[data-tour="mobile-menu-button"]', title: 'Open the menu', description: 'Tap this icon any time to open your navigation. Every screen you have access to is listed there, based on your role.', placement: 'bottom' },
   { target: '[data-tour="mobile-theme-toggle"]', title: 'Light / dark mode', description: 'Switch between light and dark themes. Your choice is remembered on this device.', placement: 'bottom' },
   { target: '[data-tour="mobile-avatar"]', title: 'Your account', description: 'Open the menu and tap your avatar at the bottom any time to reach your Profile, password, and security settings.', placement: 'bottom' },
@@ -67,6 +73,15 @@ const AppLayout = () => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
+  // Phones: native-style bottom tab bar for the main places, and the current page's name in the top bar.
+  const { pathname } = useLocation();
+  const typing = useKeyboardOpen();
+  const tabs = isMobile ? tabsForRole(isMsme ? 'MSME_CUSTOMER' : user?.role) : null;
+  const tabBarShown = !!tabs && tabBarVisible(pathname, TAB_BAR_HIDDEN_ON);   // the bar belongs on this screen
+  const tabBarOn = tabBarShown && !typing;                                    // ...and is up right now (not while typing)
+  const tabPaths = tabBarShown ? tabs.map((t) => t.path) : [];               // already reachable from the bar: not repeated in the menu
+  const pageTitle = (ROUTE_TITLES.find((e) => matchPath({ path: e.path, end: true }, pathname)) || {}).title;
+
   const toggleSidebar = () => {
     if (isMobile) {
       setShowMobileSidebar(!showMobileSidebar);
@@ -76,7 +91,7 @@ const AppLayout = () => {
   };
 
   return (
-    <div className="app-shell" style={{ position: 'relative' }}>
+    <div className="app-shell" data-topbar-status={tabBarShown && !isMsme ? '1' : undefined} style={{ position: 'relative' }}>
       {/* Mobile Overlay */}
       {isMobile && showMobileSidebar && (
         <div 
@@ -87,7 +102,7 @@ const AppLayout = () => {
             right: 0,
             bottom: 0,
             background: 'rgba(0,0,0,0.5)',
-            zIndex: 150,
+            zIndex: 400, // dims the top bar and tab bar too; the drawer (410) sits above it
           }}
           onClick={() => setShowMobileSidebar(false)}
         />
@@ -101,6 +116,7 @@ const AppLayout = () => {
           onClose={() => setShowMobileSidebar(false)}
           user={user}
           onLogout={msmeLogout}
+          hiddenPaths={tabPaths}
         />
       ) : (
         <Sidebar
@@ -108,6 +124,7 @@ const AppLayout = () => {
           isMobile={isMobile}
           showMobile={showMobileSidebar}
           onClose={() => setShowMobileSidebar(false)}
+          hiddenPaths={tabPaths}
         />
       )}
       
@@ -164,7 +181,7 @@ const AppLayout = () => {
             top: 0,
             left: 0,
             right: 0,
-            height: '60px',
+            height: '50px',
             background: 'var(--surface)',
             borderBottom: '1px solid var(--outline)',
             zIndex: 300,
@@ -184,7 +201,7 @@ const AppLayout = () => {
                 background: 'transparent',
                 border: 'none',
                 borderRadius: '8px',
-                display: 'flex',
+                display: tabBarShown ? 'none' : 'flex', // the bar's "More" tab opens the same menu
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
@@ -195,52 +212,61 @@ const AppLayout = () => {
               </span>
             </button>
 
+            {/* Current page, like a native app's title bar */}
+            <div className="c2t-topbar-title">{pageTitle && pageTitle !== 'Not Found' ? pageTitle : ''}</div>
+
+            {tabBarShown && !isMsme ? (
+              // Native-style: bell + wallet in the bar. Theme and profile live in the menu, so they are not repeated here.
+              <TopBarStatus />
+            ) : tabBarShown ? null : (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {/* Theme Toggle */}
-              <button
-                data-tour="mobile-theme-toggle"
-                onClick={toggleTheme}
-                title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-                style={{
+                {/* Theme Toggle */}
+                <button
+                  data-tour="mobile-theme-toggle"
+                  onClick={toggleTheme}
+                  title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '8px',
+                    background: 'var(--surface-low)',
+                    border: '1px solid var(--outline)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    color: 'var(--on-surface)',
+                  }}
+                >
+                  {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+                </button>
+  
+                {/* User Avatar */}
+                <div data-tour="mobile-avatar" style={{
                   width: '36px',
                   height: '36px',
-                  borderRadius: '8px',
-                  background: 'var(--surface-low)',
-                  border: '1px solid var(--outline)',
+                  borderRadius: '50%',
+                  background: 'var(--on-surface)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  cursor: 'pointer',
-                  color: 'var(--on-surface)',
-                }}
-              >
-                {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-              </button>
-
-              {/* User Avatar */}
-              <div data-tour="mobile-avatar" style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                background: 'var(--on-surface)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '14px',
-                fontWeight: 700,
-                color: 'var(--surface)',
-                border: '2px solid var(--outline)',
-              }}>
-                {getInitials(user?.name || 'U')}
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  color: 'var(--surface)',
+                  border: '2px solid var(--outline)',
+                }}>
+                  {getInitials(user?.name || 'U')}
+                </div>
               </div>
-            </div>
+  
+            )}
           </div>
         )}
         
         {!isMsme && <VirtualWorkspaceGraceBanner />}
         {!isMsme && <LowWalletBalanceBanner />}
         {!isMsme && <StorageBanner />}
-        <main className="page-content" style={{ padding: isMobile ? 0 : 0 }}>
+        <main className="page-content c2t-app-main" style={{ padding: 0, paddingBottom: tabBarOn ? `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom))` : 0 }}>
           <Outlet />
         </main>
       </div>
@@ -248,6 +274,7 @@ const AppLayout = () => {
           sidebar header (next to the logo) — DSA roles in Sidebar.jsx, MSME
           customers in MsmeSidebar.jsx — so no floating overlay is needed here. */}
       <Toaster position="top-right" toastOptions={TOAST_OPTIONS} />
+      {tabs && <MobileTabBar tabs={tabs} hideOn={TAB_BAR_HIDDEN_ON} moreActive={showMobileSidebar} onMore={() => setShowMobileSidebar(true)} />}
       {/* First-time app-shell walkthrough — PageTour itself already gates on
           DSA_ADMIN/DSA_MEMBER/SUB_DSA (see DSA_TOUR_ROLES), so this never
           shows for the MSME sidebar rendered above. */}

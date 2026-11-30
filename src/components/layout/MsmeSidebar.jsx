@@ -12,7 +12,8 @@ import FeedbackModal from '../feedback/FeedbackModal';
 // same sidebar can render inside AppLayout on the shared /cases/* journey
 // pages, where MsmeAuthProvider isn't mounted — keeping the MSME chrome
 // identical across the whole flow.
-const MsmeSidebar = ({ isOpen, isMobile, showMobile, onClose, user, onLogout }) => {
+// hiddenPaths (phones only): destinations already on the bottom tab bar, left out of this menu so nothing appears twice.
+const MsmeSidebar = ({ isOpen, isMobile, showMobile, onClose, user, onLogout, hiddenPaths = [] }) => {
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -25,20 +26,23 @@ const MsmeSidebar = ({ isOpen, isMobile, showMobile, onClose, user, onLogout }) 
 
   return (
     <aside style={{
-      width: 'var(--sidebar-width)',
+      width: isMobile ? 'min(84vw, 320px)' : 'var(--sidebar-width)',
       background: 'var(--sidebar-bg)',
       minHeight: '100dvh',
       height: '100dvh',
       position: 'fixed',
       top: 0,
-      left: sidebarVisible ? 0 : 'calc(-1 * var(--sidebar-width))',
+      // Phones: slides in from the RIGHT, the same side as the "More" tab that opens it. Larger screens: from the left, as before.
+      ...(isMobile
+        ? { right: sidebarVisible ? 0 : 'calc(-1 * min(84vw, 320px) - 8px)' }
+        : { left: sidebarVisible ? 0 : 'calc(-1 * var(--sidebar-width))' }),
       bottom: 0,
       display: 'flex',
       flexDirection: 'column',
-      zIndex: isMobile ? 200 : 100,
-      borderRight: '1px solid var(--sidebar-border)',
-      transition: 'left 0.3s ease',
-      boxShadow: isMobile && sidebarVisible ? '4px 0 16px rgba(0,0,0,0.3)' : 'none',
+      zIndex: isMobile ? 410 : 100, // phones: above the top bar (300) and tab bar (140)
+      ...(isMobile ? { borderLeft: '1px solid var(--sidebar-border)' } : { borderRight: '1px solid var(--sidebar-border)' }),
+      transition: isMobile ? 'right 0.3s ease' : 'left 0.3s ease',
+      boxShadow: isMobile && sidebarVisible ? '-4px 0 16px rgba(0,0,0,0.3)' : 'none',
     }}>
       {/* Header / Logo */}
       <div style={{
@@ -114,7 +118,7 @@ const MsmeSidebar = ({ isOpen, isMobile, showMobile, onClose, user, onLogout }) 
 
       {/* Nav items */}
       <nav style={{ flex: 1, padding: '0 12px', display: 'flex', flexDirection: 'column', gap: 2, overflowY: 'auto' }} className="custom-scrollbar">
-        {MSME_NAV_ITEMS.map((item, idx) => {
+        {MSME_NAV_ITEMS.filter((item) => !(isMobile && hiddenPaths.includes(item.path))).map((item, idx) => {
           const Icon = item.icon;
           return (
             <motion.div

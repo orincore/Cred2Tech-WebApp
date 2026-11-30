@@ -249,6 +249,8 @@ const MsmeDashboardPage = () => {
 
             {/* Right column */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+              {/* On a phone both shortcuts already exist (My Cases is a bottom tab, My Profile is in the menu), so the card is left out. */}
+              {!isMobile && (
               <SectionCard title="Quick Actions" delay={0.28}>
                 <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {quickActions.map(({ label, icon: Icon, path }) => (
@@ -263,6 +265,7 @@ const MsmeDashboardPage = () => {
                   ))}
                 </div>
               </SectionCard>
+              )}
 
               <SectionCard title="Your Allocated Sourcing Partner" delay={0.36}>
                 <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>

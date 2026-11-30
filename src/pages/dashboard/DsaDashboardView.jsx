@@ -33,6 +33,7 @@ const STAGE_ORDER = [
 
 const QuickAction = ({ icon: Icon, label, desc, color, onClick, delay }) => (
   <motion.button
+    className="c2t-quick"
     initial={{ opacity: 0, x: 8 }}
     animate={{ opacity: 1, x: 0 }}
     transition={{ duration: 0.3, delay }}
@@ -111,8 +112,8 @@ const DsaDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
   const stageMax = Math.max(1, ...stageEntries.map((s) => s.count));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div data-tour="dsa-kpi-cards" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 20 }}>
+      <div data-tour="dsa-kpi-cards" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: isMobile ? 8 : 16 }}>
         {kpis.map((k, i) => {
           const d = summary?.[k.key];
           return (
@@ -137,7 +138,7 @@ const DsaDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
         })}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `1fr ${isTablet ? '280px' : '320px'}`, gap: 20, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `1fr ${isTablet ? '280px' : '320px'}`, gap: isMobile ? 10 : 20, alignItems: 'start' }}>
         <div data-tour="dsa-cases-table">
         <SectionCard
           title="Cases"
@@ -198,12 +199,12 @@ const DsaDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
         </SectionCard>
         </div>
 
-        <div data-tour="dsa-quick-actions" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div data-tour="dsa-quick-actions" style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 20 }}>
           <SectionCard title="Quick Actions" delay={0.15}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 6 : 8, padding: isMobile ? 10 : 16 }}>
               <QuickAction icon={Plus} label="Add New Customer" desc="Start a new case" color="var(--success)" onClick={() => setIsTypeModalOpen(true)} delay={0.05} />
-              <QuickAction icon={Users} label="Customer List" desc="Browse all customers" color="var(--primary)" onClick={() => navigate('/customers')} delay={0.1} />
-              <QuickAction icon={UserCircle} label="My Profile" desc="View your session" color="var(--warning)" onClick={() => navigate('/profile')} delay={0.15} />
+              {!isMobile && <QuickAction icon={Users} label="Customer List" desc="Browse all customers" color="var(--primary)" onClick={() => navigate('/customers')} delay={0.1} />}
+              {!isMobile && <QuickAction icon={UserCircle} label="My Profile" desc="View your session" color="var(--warning)" onClick={() => navigate('/profile')} delay={0.15} />}
               <QuickAction icon={Network} label="View Hierarchy" desc="Explore the org chart" color="var(--info)" onClick={() => navigate('/hierarchy')} delay={0.2} />
             </div>
           </SectionCard>

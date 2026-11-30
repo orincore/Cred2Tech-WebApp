@@ -5,6 +5,7 @@ import { getUserById } from '../api/userService';
 import PageHeader from '../components/ui/PageHeader';
 import Badge from '../components/ui/Badge';
 import StatCard from '../components/ui/StatCard';
+import MobileSectionList from '../components/layout/MobileSectionList';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import { formatDateTime, formatHierarchyPath, getInitials, toTitleCase } from '../utils/helpers';
 
@@ -88,33 +89,9 @@ const UserDetailPage = () => {
 
   const [avatarBg, avatarClr] = avatarColors(user.name);
 
-  return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--on-surface)', overflow: 'hidden' }}>
-      <div style={{ padding: isMobile ? '68px 16px 0' : '24px 24px 0', background: 'var(--bg)', flexShrink: 0 }}>
-        <PageHeader
-          title={user.name}
-          subtitle={user.email}
-          breadcrumbs={[{ label: 'Dashboard', path: '/' }, { label: 'Team Management', path: '/users' }, { label: user.name }]}
-          compact={isMobile}
-          actions={
-            <>
-              <button className="btn btn-secondary btn-sm" style={sharpCard} onClick={() => navigate('/users')}>
-                <ChevronLeft size={14} /> Back
-              </button>
-              <button className="btn btn-secondary btn-sm" style={sharpCard} onClick={() => navigate(`/users/${id}/edit`)}>
-                <Edit size={13} /> Edit
-              </button>
-              <button className="btn btn-danger btn-sm" style={{ ...sharpCard, opacity: 0.6, cursor: 'not-allowed' }} title="Coming soon" disabled>
-                <Trash2 size={13} /> Delete
-              </button>
-            </>
-          }
-        />
-      </div>
-
-      <div style={{ flex: 1, overflowY: 'auto', padding: isMobile ? '0 16px 16px' : '0 24px 24px' }}>
-        {/* Identity card */}
-        <div className="card card-padded" style={{ ...sharpCard, marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
+  // Shared by the desktop page (stacked in two columns) and the phone list (one section per screen).
+  const userIdentity = (
+    <div className="card card-padded" style={{ ...sharpCard, marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
           <div style={{
             width: 56, height: 56, borderRadius: '50%', flexShrink: 0,
             background: avatarBg, color: avatarClr,
@@ -133,6 +110,81 @@ const UserDetailPage = () => {
             </div>
           </div>
         </div>
+  );
+  const userCards = {
+    basic: (
+            <div className="card card-padded" style={sharpCard}>
+              <h3 style={sectionTitleStyle}>Basic Information</h3>
+              <Detail icon={User} label="Full Name" value={user.name} />
+              <Detail icon={Mail} label="Email" value={user.email} />
+              <Detail icon={Phone} label="Mobile" value={user.mobile} last />
+            </div>
+    ),
+    role: (
+            <div className="card card-padded" style={sharpCard}>
+              <h3 style={sectionTitleStyle}>Role & Hierarchy</h3>
+              <Detail icon={Shield} label="Role"><Badge type="role" value={user.role?.name} /></Detail>
+              <Detail icon={GitBranch} label="Hierarchy Path" value={formatHierarchyPath(user.hierarchy_path)} />
+              <Detail icon={User} label="Manager ID" value={user.manager_id?.toString()} last />
+            </div>
+    ),
+    org: (
+            <div className="card card-padded" style={sharpCard}>
+              <h3 style={sectionTitleStyle}>Organization</h3>
+              <Detail icon={Building2} label="Tenant" value={user.tenant?.name} />
+              <Detail icon={Layers} label="Tenant Type" value={user.tenant?.type ? toTitleCase(user.tenant.type) : null} last />
+            </div>
+    ),
+    meta: (
+            <div className="card card-padded" style={sharpCard}>
+              <h3 style={sectionTitleStyle}>Meta</h3>
+              <Detail icon={Hash} label="User ID" value={`#${user.id}`} mono />
+              <Detail icon={Hash} label="Role ID" value={user.role_id?.toString()} mono />
+              <Detail icon={Calendar} label="Created At" value={formatDateTime(user.created_at)} last />
+            </div>
+    ),
+  };
+
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--on-surface)', overflow: 'hidden' }}>
+      <div style={{ padding: isMobile ? '68px 16px 0' : '24px 24px 0', background: 'var(--bg)', flexShrink: 0 }}>
+        <PageHeader
+          title={user.name}
+          subtitle={user.email}
+          breadcrumbs={[{ label: 'Dashboard', path: '/' }, { label: 'Team Management', path: '/users' }, { label: user.name }]}
+          compact={isMobile}
+          actions={
+            <>
+              <button className="btn btn-secondary btn-sm c2t-hide-phone" style={sharpCard} onClick={() => navigate('/users')}>
+                <ChevronLeft size={14} /> Back
+              </button>
+              <button className="btn btn-secondary btn-sm" style={sharpCard} onClick={() => navigate(`/users/${id}/edit`)}>
+                <Edit size={13} /> Edit
+              </button>
+              <button className="btn btn-danger btn-sm c2t-hide-phone" style={{ ...sharpCard, opacity: 0.6, cursor: 'not-allowed' }} title="Coming soon" disabled>
+                <Trash2 size={13} /> Delete
+              </button>
+            </>
+          }
+        />
+      </div>
+
+      <div style={{ flex: 1, overflowY: 'auto', padding: isMobile ? '0 16px 16px' : '0 24px 24px' }}>
+        {isMobile ? (
+          <MobileSectionList
+            header={<div style={{ marginBottom: 14 }}>{userIdentity}</div>}
+            items={[
+              { id: 'basic', icon: User, label: 'Basic information', subtitle: 'Name, email and mobile' },
+              { id: 'role', icon: Shield, label: 'Role & hierarchy', subtitle: 'Role, reporting line and manager' },
+              { id: 'org', icon: Building2, label: 'Organization', subtitle: 'Tenant and type' },
+              { id: 'meta', icon: Hash, label: 'Account details', subtitle: 'IDs and creation date' },
+            ]}
+            renderSection={(id) => userCards[id]}
+          />
+        ) : (
+          <>
+        {/* Identity card */}
+        {userIdentity}
 
         {/* Stat row */}
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 12, marginBottom: 16 }}>
@@ -142,40 +194,21 @@ const UserDetailPage = () => {
           <StatCard title="Member Since" value={user.created_at ? formatDateTime(user.created_at) : '—'} icon={Calendar} color="var(--warning)" />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) 320px', gap: 16, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: 16, alignItems: 'start' }}>
           {/* Main column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-            <div className="card card-padded" style={sharpCard}>
-              <h3 style={sectionTitleStyle}>Basic Information</h3>
-              <Detail icon={User} label="Full Name" value={user.name} />
-              <Detail icon={Mail} label="Email" value={user.email} />
-              <Detail icon={Phone} label="Mobile" value={user.mobile} last />
-            </div>
-
-            <div className="card card-padded" style={sharpCard}>
-              <h3 style={sectionTitleStyle}>Role & Hierarchy</h3>
-              <Detail icon={Shield} label="Role"><Badge type="role" value={user.role?.name} /></Detail>
-              <Detail icon={GitBranch} label="Hierarchy Path" value={formatHierarchyPath(user.hierarchy_path)} />
-              <Detail icon={User} label="Manager ID" value={user.manager_id?.toString()} last />
-            </div>
+            {userCards.basic}
+            {userCards.role}
           </div>
 
           {/* Sidebar */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="card card-padded" style={sharpCard}>
-              <h3 style={sectionTitleStyle}>Organization</h3>
-              <Detail icon={Building2} label="Tenant" value={user.tenant?.name} />
-              <Detail icon={Layers} label="Tenant Type" value={user.tenant?.type ? toTitleCase(user.tenant.type) : null} last />
-            </div>
-
-            <div className="card card-padded" style={sharpCard}>
-              <h3 style={sectionTitleStyle}>Meta</h3>
-              <Detail icon={Hash} label="User ID" value={`#${user.id}`} mono />
-              <Detail icon={Hash} label="Role ID" value={user.role_id?.toString()} mono />
-              <Detail icon={Calendar} label="Created At" value={formatDateTime(user.created_at)} last />
-            </div>
+            {userCards.org}
+            {userCards.meta}
           </div>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

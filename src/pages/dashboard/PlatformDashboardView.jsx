@@ -43,8 +43,8 @@ const PlatformDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: isMobile ? 8 : 16 }}>
         {(kpis || Array.from({ length: 4 })).map((k, i) => (
           <motion.div key={k?.title || i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: i * 0.05 }}>
             <StatCard
@@ -66,7 +66,7 @@ const PlatformDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `1fr ${isTablet ? '300px' : '360px'}`, gap: 20, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `1fr ${isTablet ? '300px' : '360px'}`, gap: isMobile ? 10 : 20, alignItems: 'start' }}>
         <SectionCard title="API Usage by Type" subtitle="Calls, success rate, and failures this period" delay={0.1}>
           {loadingTables ? (
             <TableSkeleton rows={4} columns={4} />
@@ -119,7 +119,7 @@ const PlatformDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
           ) : funnel.length === 0 ? (
             <EmptyState icon={Inbox} title="No funnel data" description="No activity recorded in this period." />
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 20 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 16, padding: isMobile ? 12 : 20 }}>
               {funnel.map((f, i) => (
                 <StageBar
                   key={f.stage || f.label}
@@ -136,7 +136,7 @@ const PlatformDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
         </SectionCard>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 10 : 20 }}>
         <SectionCard title="Top Sourcing Partners" subtitle="By activity this period" delay={0.2}>
           {loadingTables ? (
             <TableSkeleton rows={5} columns={4} />

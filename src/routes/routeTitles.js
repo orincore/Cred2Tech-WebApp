@@ -31,6 +31,7 @@ export const ROUTE_TITLES = [
   { path: '/msme/cases/:caseId', title: 'Case Status' },
   { path: '/msme/cases', title: 'My Cases' },
   { path: '/msme/profile', title: 'My Profile' },
+  { path: '/msme/transactions', title: 'Transactions' },
 
   // DSA / Admin shell
   { path: '/', title: 'Dashboard' },
@@ -74,6 +75,26 @@ export const ROUTE_TITLES = [
   { path: '/financials/lender-commission', title: 'Lender Commission' },
   { path: '/financials/sub-dsa-payout', title: 'Sub-Sourcing Partner Payout' },
   { path: '/wallet', title: 'My Wallet' },
+
+  // Support, reports, ESR API and the remaining admin screens (named in the phone top bar and the browser tab).
+  { path: '/tickets', title: 'Support' },
+  { path: '/tickets/:id', title: 'Ticket' },
+  { path: '/financials/mis-reports', title: 'MIS Reports' },
+  { path: '/esr-api', title: 'ESR API' },
+  { path: '/esr-api/:tab', title: 'ESR API' },
+  { path: '/tenants/:id', title: 'Partner Details' },
+  { path: '/admin/virtual-workspace', title: 'Virtual Workspace' },
+  { path: '/admin/promo-codes', title: 'Promo Codes' },
+  { path: '/admin/esr-api', title: 'ESR API Clients' },
+  { path: '/admin/esr-api/:clientId', title: 'ESR API Client' },
+  { path: '/admin/msme-cases/:caseId/allocate', title: 'Allocate Case' },
+  { path: '/admin/purge', title: 'Data Purge' },
+  { path: '/admin/tickets', title: 'Support Tickets' },
+  { path: '/admin/tickets/:id', title: 'Ticket' },
+  { path: '/admin/contact-submissions', title: 'Website Leads' },
+  { path: '/admin/ticket-recipients', title: 'Ticket Recipients' },
+  { path: '/admin/notifications/send', title: 'Send Notification' },
+  { path: '/admin/notifications/analytics', title: 'Notification Analytics' },
 
   // Fallbacks — must stay last so nothing above is shadowed by the wildcard.
   { path: '/404', title: 'Not Found' },

@@ -13,7 +13,7 @@ const StatCard = ({ title, value, subtitle, icon: Icon = TrendingUp, color = 'va
   }
 
   return (
-    <div style={{
+    <div className="c2t-stat" style={{
       background: 'var(--surface)',
       border: '1px solid var(--outline)',
       borderRadius: 0,
@@ -39,17 +39,17 @@ const StatCard = ({ title, value, subtitle, icon: Icon = TrendingUp, color = 'va
 
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>
+          <p className="c2t-stat-title" style={{ fontSize: 11, fontWeight: 700, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>
             {title}
           </p>
-          <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--on-surface)', lineHeight: 1.15, margin: '4px 0 0 0' }}>
+          <p className="c2t-stat-value" style={{ fontSize: 22, fontWeight: 700, color: 'var(--on-surface)', lineHeight: 1.15, margin: '4px 0 0 0' }}>
             {value ?? '—'}
           </p>
           {subtitle && (
-            <p style={{ fontSize: 11, color: 'var(--on-muted)', margin: '3px 0 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subtitle}</p>
+            <p className="c2t-stat-sub" style={{ fontSize: 11, color: 'var(--on-muted)', margin: '3px 0 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subtitle}</p>
           )}
         </div>
-        <div style={{
+        <div className="c2t-stat-icon" style={{
           width: 36,
           height: 36,
           borderRadius: 0,

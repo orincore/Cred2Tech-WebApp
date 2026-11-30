@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { getTenantById, updateTenant, getDsaAgreementPdfBlob } from '../api/tenantService';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage, formatDateTime } from '../utils/helpers';
+import MobileSectionList from '../components/layout/MobileSectionList';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import TravelingBorderButton from '../components/TravelingBorderButton';
 import PageHeader from '../components/ui/PageHeader';
@@ -377,35 +378,10 @@ const OrganizationProfilePage = () => {
     );
   }
 
-  return (
-    <div className="ogp-page" style={{ height: '100%', overflowY: 'auto', background: 'var(--bg)' }}>
-      <style>{`
-        @media (max-width: 768px) {
-          .ogp-page > div { padding: 80px 24px 24px !important; }
-        }
-      `}</style>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px' }}>
-        <PageHeader
-          title="Organization Profile"
-          subtitle={`Manage compliance and contact details for ${tenant.name}`}
-          breadcrumbs={[{ label: 'Dashboard', path: '/' }, { label: 'My Profile', path: '/profile' }, { label: 'Organization' }]}
-          actions={!isEditing && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setIsEditing(true)}>
-              <Pencil size={13} /> Edit
-            </button>
-          )}
-        />
-
-        {apiError && !isEditing && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', marginBottom: 20, fontSize: 13, fontWeight: 500, background: 'var(--error-bg)', border: '1px solid var(--error)', color: 'var(--error)' }}>
-            <AlertCircle size={16} />
-            {apiError}
-          </div>
-        )}
-
-        {!isEditing ? (
-          <div>
-            <InfoCard icon={Building2} title="Organization Details">
+  // The three read-only cards, shared by the desktop page (all stacked) and the phone list (one per screen).
+  const orgCards = {
+    details: (
+      <InfoCard icon={Building2} title="Organization Details">
               <InfoRow label="Organization Name" value={dash(tenant.name)} />
               <InfoRow label="Official Email" value={dash(tenant.email)} />
               <InfoRow label="Mobile Number" value={dash(tenant.mobile)} mono />
@@ -413,8 +389,9 @@ const OrganizationProfilePage = () => {
               <InfoRow label="GST Number" value={dash(tenant.gst_number)} mono />
               <InfoRow label="Company Type" value={dash(tenant.company_type)} last />
             </InfoCard>
-
-            <InfoCard icon={MapPin} title="Location Info">
+    ),
+    location: (
+      <InfoCard icon={MapPin} title="Location Info">
               <InfoRow label="Address Line" value={dash(tenant.address_line)} />
               <InfoRow label="Pincode" value={dash(tenant.pincode)} mono />
               <InfoRow label="State" value={dash(tenant.state)} />
@@ -439,8 +416,9 @@ const OrganizationProfilePage = () => {
                 last
               />
             </InfoCard>
-
-            <InfoCard icon={FileText} title="Legal Documents">
+    ),
+    legal: (
+      <InfoCard icon={FileText} title="Legal Documents">
               <InfoRow label="Terms of Use" value={<DocLink href="https://cred2tech.com/terms-of-use" label="View Page" acceptedAt={tenant.terms_accepted_at} version={tenant.terms_version} />} />
               <InfoRow label="Privacy Policy" value={<DocLink href="https://cred2tech.com/privacy-policy" label="View Page" acceptedAt={tenant.privacy_accepted_at} version={tenant.privacy_version} />} />
               <InfoRow
@@ -451,7 +429,62 @@ const OrganizationProfilePage = () => {
                 last
               />
             </InfoCard>
+    ),
+  };
+
+  return (
+    <div className="ogp-page" style={{ height: '100%', overflowY: 'auto', background: 'var(--bg)' }}>
+      <style>{`
+        @media (max-width: 768px) {
+          .ogp-page > div { padding: 68px 16px 24px !important; }
+        }
+      `}</style>
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px' }}>
+        <PageHeader
+          title="Organization Profile"
+          subtitle={`Manage compliance and contact details for ${tenant.name}`}
+          breadcrumbs={[{ label: 'Dashboard', path: '/' }, { label: 'My Profile', path: '/profile' }, { label: 'Organization' }]}
+          actions={!isEditing && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setIsEditing(true)}>
+              <Pencil size={13} /> Edit
+            </button>
+          )}
+        />
+
+        {apiError && !isEditing && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', marginBottom: 20, fontSize: 13, fontWeight: 500, background: 'var(--error-bg)', border: '1px solid var(--error)', color: 'var(--error)' }}>
+            <AlertCircle size={16} />
+            {apiError}
           </div>
+        )}
+
+        {!isEditing ? (
+          isMobile ? (
+            // Phones: three rows, each opening on its own screen (components/layout/MobileSectionList.jsx).
+            <MobileSectionList
+              items={[
+                { id: 'details', icon: Building2, label: 'Organization details', subtitle: 'Name, email, PAN and GST' },
+                { id: 'location', icon: MapPin, label: 'Location', subtitle: 'Address and operating states' },
+                { id: 'legal', icon: FileText, label: 'Legal documents', subtitle: 'Terms, privacy and agreement' },
+              ]}
+              header={(
+                <div style={{ textAlign: 'center', padding: '10px 0 22px' }}>
+                  <div style={{ width: 64, height: 64, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgb(var(--indigo-600, 79 70 229) / 0.08)' }}>
+                    <Building2 size={28} strokeWidth={1.6} color="var(--primary)" />
+                  </div>
+                  <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--on-surface)', margin: '14px 0 4px' }}>{tenant.name}</h2>
+                  <p style={{ fontSize: 13, color: 'var(--on-muted)', opacity: 0.75, margin: 0 }}>{dash(tenant.email)}</p>
+                </div>
+              )}
+              renderSection={(id) => ({ details: orgCards.details, location: orgCards.location, legal: orgCards.legal }[id])}
+            />
+          ) : (
+          <div>
+            {orgCards.details}
+            {orgCards.location}
+            {orgCards.legal}
+          </div>
+          )
         ) : (
           <form onSubmit={handleSubmit}>
             {success && (

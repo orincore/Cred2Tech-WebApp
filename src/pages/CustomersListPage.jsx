@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { UserPlus, Search, AlertTriangle, ChevronRight, ChevronDown, Upload, CheckCircle2 } from 'lucide-react';
+import { UserPlus, Search, AlertTriangle, ChevronRight, ChevronDown, Upload, CheckCircle2, SlidersHorizontal } from 'lucide-react';
 import { caseService } from '../api/caseService';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import CopyButton from '../components/ui/CopyButton';
@@ -172,7 +172,7 @@ const getCibilColor = (score, isDark) => {
 const labelSm = (isDark) => ({ fontSize: 11, fontWeight: 700, color: 'var(--on-muted)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: 4 });
 const underlineInput = (active) => ({
   background: 'transparent', border: 'none',
-  borderBottom: `2px solid ${active ? '#4f46e5' : 'var(--outline)'}`,
+  borderBottom: `2px solid ${active ? 'var(--primary)' : 'var(--outline)'}`,
   outline: 'none', width: '100%', padding: '6px 0',
   fontSize: 13, fontWeight: 600, color: 'var(--on-surface)',
   transition: 'border-color 0.2s',
@@ -444,6 +444,7 @@ const CustomersListPage = () => {
   const [totalPages, setTotalPages] = useState(1);
 
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false); // phones: the facet filters stay folded away until asked for
   const [isBulkUploadModalOpen, setIsBulkUploadModalOpen] = useState(false);
 
   // Search, sort, every facet, AND the page itself all go to the backend now
@@ -533,23 +534,23 @@ const CustomersListPage = () => {
         .add-customer-btn-compact { padding: 5px 14px !important; font-size: 12px !important; }
       `}</style>
       {/* ─── Top header ─── */}
-      <div style={{ padding: isMobile ? '80px 16px 0' : '24px 24px 0', background: 'var(--bg)', flexShrink: 0 }}>
+      <div style={{ padding: isMobile ? '60px 12px 0' : '24px 24px 0', background: 'var(--bg)', flexShrink: 0 }}>
         <PageHeader
           title="Pipeline & Customers"
           subtitle={`${stats.totalCases} active cases · ${stats.totalCustomers} customers`}
           actions={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="c2t-hide-phone" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {IS_DEV_BUILD && (
                 <button
                   type="button"
-                  data-tour="pipeline-bulk-upload"
+                  data-tour={isMobile ? undefined : 'pipeline-bulk-upload'}
                   className="btn btn-secondary btn-sm"
                   onClick={() => setIsBulkUploadModalOpen(true)}
                 >
                   <Upload size={13} /> Bulk Upload
                 </button>
               )}
-              <div data-tour="pipeline-add-customer" style={{ display: 'inline-flex' }}>
+              <div data-tour={isMobile ? undefined : 'pipeline-add-customer'} style={{ display: 'inline-flex' }}>
                 <TravelingBorderButton onClick={() => setIsTypeModalOpen(true)} size="sm" solid showIcon={false} className="add-customer-btn-compact">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <UserPlus size={13} /> Add New Customer
@@ -562,6 +563,19 @@ const CustomersListPage = () => {
       </div>
 
       <CustomerTypeModal isOpen={isTypeModalOpen} onClose={() => setIsTypeModalOpen(false)} />
+      {isMobile && (
+        <button
+          type="button"
+          data-tour="pipeline-add-customer"
+          className="c2t-fab"
+          aria-label="Add new customer"
+          // With a pager showing (bottom row, buttons on the right) the + rides above it instead of covering Prev / Next.
+          style={!loading && pagedCases.length > 0 && totalPages > 1 ? { bottom: 'calc(56px + env(safe-area-inset-bottom) + 14px + 48px)' } : undefined}
+          onClick={() => setIsTypeModalOpen(true)}
+        >
+          <UserPlus size={22} />
+        </button>
+      )}
       {IS_DEV_BUILD && (
         <BulkUploadModal
           isOpen={isBulkUploadModalOpen}
@@ -571,6 +585,58 @@ const CustomersListPage = () => {
       )}
 
       {/* ─── Filter row ─── */}
+      {isMobile ? (
+        /* Phones: one search field and a Filters button; the facet filters open only on request. */
+        <div style={{ padding: '6px 12px 8px', background: 'var(--bg)', borderBottom: '1px solid var(--outline)', flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div data-tour="pipeline-search" style={{ flex: 1, position: 'relative', minWidth: 0 }}>
+              <Search size={15} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--on-muted)', opacity: 0.6, pointerEvents: 'none' }} />
+              <input
+                type="search"
+                aria-label="Search customers and cases"
+                placeholder="Search name, case ID, PAN, phone…"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                style={{ width: '100%', height: 40, padding: '0 12px 0 34px', border: '1px solid var(--outline)', borderRadius: 10, background: 'var(--surface)', color: 'var(--on-surface)', outline: 'none' }}
+              />
+            </div>
+            <button
+              type="button"
+              data-tour="pipeline-filters"
+              aria-expanded={showFilters}
+              aria-label="Filters and sort"
+              onClick={() => setShowFilters((v) => !v)}
+              style={{
+                position: 'relative', height: 40, width: 40, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                border: '1px solid ' + (showFilters || (selectedCustomerTypes.length + selectedEntityTypes.length + selectedLenders.length + selectedAlerts.length + (sortIndex !== 0 ? 1 : 0)) > 0 ? 'var(--primary)' : 'var(--outline)'), borderRadius: 10, cursor: 'pointer',
+                background: showFilters ? 'var(--primary)' : 'var(--surface)', color: showFilters ? '#fff' : 'var(--on-surface)',
+              }}
+            >
+              <SlidersHorizontal size={17} />
+              {(selectedCustomerTypes.length + selectedEntityTypes.length + selectedLenders.length + selectedAlerts.length + (sortIndex !== 0 ? 1 : 0)) > 0 && (
+                <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 9, background: 'var(--primary)', color: '#fff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg)' }}>
+                  {(selectedCustomerTypes.length + selectedEntityTypes.length + selectedLenders.length + selectedAlerts.length + (sortIndex !== 0 ? 1 : 0))}
+                </span>
+              )}
+            </button>
+          </div>
+          {showFilters && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 14px', marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--outline)' }}>
+              <MultiSelectFilter label="Customer type" allLabel="All types" isDark={isDark} options={CUSTOMER_TYPE_OPTIONS} selected={selectedCustomerTypes} onChange={handleFacetChange(setSelectedCustomerTypes)} />
+              <MultiSelectFilter label="Entity type" allLabel="All entities" isDark={isDark} options={ENTITY_TYPE_OPTIONS} selected={selectedEntityTypes} onChange={handleFacetChange(setSelectedEntityTypes)} />
+              <MultiSelectFilter label="Lender" allLabel="All lenders" isDark={isDark} options={LENDER_OPTIONS} selected={selectedLenders} onChange={handleFacetChange(setSelectedLenders)} />
+              <MultiSelectFilter label="Alert" allLabel="All alerts" isDark={isDark} options={ALERT_OPTIONS} selected={selectedAlerts} onChange={handleFacetChange(setSelectedAlerts)} />
+              <div style={{ gridColumn: '1 / -1' }}>
+                <span style={labelSm(isDark)}>Sort</span>
+                <CustomSelect value={sortIndex} onChange={(e) => { setSortIndex(Number(e.target.value)); setPage(1); }}
+                  style={{ ...underlineInput(sortIndex !== 0), appearance: 'none', cursor: 'pointer' }}>
+                  {SORT_OPTIONS.map((opt, i) => <option key={i} value={i}>{opt.label}</option>)}
+                </CustomSelect>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
       <div style={{ borderBottom: '2px solid var(--outline)', padding: isMobile ? '16px' : '20px 20px', display: 'flex', gap: isMobile ? 16 : 24, flexWrap: 'wrap', alignItems: 'flex-end', background: 'var(--bg)', flexShrink: 0 }}>
         <div data-tour="pipeline-search" style={{ flex: '0 1 240px', minWidth: isMobile ? '100%' : 180, maxWidth: isMobile ? '100%' : 240 }}>
           <span style={labelSm(isDark)}>Search</span>
@@ -629,11 +695,13 @@ const CustomersListPage = () => {
         </div>
       </div>
 
+      )}
+
       {/* ─── Stage dropdown (multi-select) + section toggle ───
           Left: pick one or more stages (none = all). Right: switch between the
           partner's own cases and the leads Cred2Tech allocated to them. */}
-      <div data-tour="pipeline-stage-tabs" style={{ padding: isMobile ? '8px 16px' : '8px 20px', borderBottom: '1px solid var(--outline)', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', flexShrink: 0 }}>
-        <div style={{ width: isMobile ? '100%' : 260 }}>
+      <div data-tour="pipeline-stage-tabs" style={{ padding: isMobile ? '6px 12px' : '8px 20px', borderBottom: '1px solid var(--outline)', display: 'flex', alignItems: isMobile ? 'center' : 'flex-end', justifyContent: 'space-between', gap: isMobile ? 8 : 12, flexWrap: isMobile ? 'nowrap' : 'wrap', flexShrink: 0 }}>
+        <div style={isMobile ? { flex: 1, minWidth: 0 } : { width: 260 }}>
           <MultiSelectFilter
             allLabel="All Stages" isDark={isDark}
             options={STAGE_OPTIONS} selected={selectedStages}
@@ -652,7 +720,7 @@ const CustomersListPage = () => {
                 aria-pressed={active}
                 onClick={() => handleSourceChange(opt.value)}
                 style={{
-                  background: active ? '#4f46e5' : 'transparent',
+                  background: active ? 'var(--primary)' : 'transparent',
                   color: active ? '#fff' : mutedColor,
                   border: 'none', borderRadius: 0, padding: '5px 14px',
                   fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
@@ -685,17 +753,17 @@ const CustomersListPage = () => {
         </div>
       ) : isMobile ? (
         /* ─── Mobile: stacked cards — never scrolls horizontally ─── */
-        <div data-tour="pipeline-results" className="hide-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
+        <div data-tour="pipeline-results" className="hide-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '8px 12px 84px' }}>
           {pagedCases.map((c) => {
             const stageColors = STAGE_COLORS[c.stage] || STAGE_COLORS.DRAFT;
             const [stageBg, stageColor] = isDark ? stageColors.dark : stageColors.light;
             return (
-              <div key={c.id} style={{ border: '1px solid var(--outline)', borderRadius: 10, padding: 14, marginBottom: 12, background: 'var(--surface)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
+              <div key={c.id} role="button" tabIndex={0} onClick={() => goToCase(c)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) goToCase(c); }} style={{ border: '1px solid var(--outline)', borderRadius: 10, padding: '10px 12px', marginBottom: 8, background: 'var(--surface)', cursor: 'pointer' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginBottom: 4 }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--on-surface)' }}>{caseIdDisplay(c)}</span>
-                      <CopyButton text={formatCaseReference(c)} label="Case ID copied" />
+                      <span onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex' }}><CopyButton text={formatCaseReference(c)} label="Case ID copied" /></span>
                       <span style={{
                         fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 4,
                         color: c.category === 'SALARIED' ? 'var(--info)' : 'var(--success)',
@@ -714,63 +782,54 @@ const CustomersListPage = () => {
                 </div>
 
                 <div
-                  style={{ fontWeight: 700, color: isDark ? '#fff' : '#4f46e5', marginBottom: 2, wordBreak: 'break-word' }}
-                  onClick={() => navigate(`/cases/${c.id}`)}
+                  style={{ fontWeight: 700, fontSize: 14, color: isDark ? '#fff' : 'var(--primary)', marginBottom: 1, wordBreak: 'break-word' }}
                 >
                   {toTitleCase(isUsableEntityName(c.customer_name) ? c.customer_name : resolveEntityName(c.customer)) || '—'}
                 </div>
-                <div style={{ fontSize: 11, color: mutedColor, marginBottom: 12 }}>
+                <div style={{ fontSize: 11, color: mutedColor, marginBottom: 8 }}>
                   {[c.entity_type || c.customer?.entity_type, c.customer?.industry, c.customer?.business_vintage ? `${c.customer.business_vintage} yrs` : null].filter(Boolean).join(' · ') || '—'}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: 12, marginBottom: c.alert_flag === 'PDD_PENDING' ? 10 : 0 }}>
-                  <div><div style={labelSm(isDark)}>Employee</div><div style={{ color: 'var(--on-surface)', wordBreak: 'break-word' }}>{c.customer?.created_by?.name || '—'}</div></div>
-                  <div><div style={labelSm(isDark)}>Bureau Score</div><div style={{ fontWeight: 800, color: getCibilColor(c.cibil_score, isDark) }}>{c.cibil_score || '—'}</div></div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, fontSize: 12, marginBottom: 6 }}>
+                  <div><div style={labelSm(isDark)}>Bureau</div><div style={{ fontWeight: 800, color: getCibilColor(c.cibil_score, isDark) }}>{c.cibil_score || '—'}</div></div>
+                  <div><div style={labelSm(isDark)}>Sanctioned</div><div style={{ color: 'var(--on-surface)', fontWeight: 600 }}>{formatCurrency(c.sanctioned_amount || c.parent_case?.sanctioned_amount)}</div></div>
+                  <div><div style={labelSm(isDark)}>Disbursed</div><div style={{ color: isDark ? '#6ee7b7' : '#059669', fontWeight: 700 }}>{formatCurrency(c.total_disbursed_amount || c.parent_case?.total_disbursed_amount)}</div></div>
                   {(c.parent_case_id || c.lead_source === 'DIRECT_MSME') && (
-                    <div><div style={labelSm(isDark)}>Lender</div><div style={{ color: 'var(--on-surface)', wordBreak: 'break-word' }}>{c.lender_name || '—'}</div></div>
+                    <div style={{ gridColumn: 'span 2' }}><div style={labelSm(isDark)}>Lender</div><div style={{ color: 'var(--on-surface)', wordBreak: 'break-word' }}>{c.lender_name || '—'}</div></div>
                   )}
                   {c.lead_source === 'DIRECT_MSME' && c.loan_amount ? (
                     <div><div style={labelSm(isDark)}>Requested</div><div style={{ color: 'var(--on-surface)', fontWeight: 700 }}>{formatCurrency(c.loan_amount)}</div></div>
                   ) : null}
-                  <div><div style={labelSm(isDark)}>Product</div><div style={{ color: 'var(--on-surface)', wordBreak: 'break-word' }}>{c.product_type || '—'}</div></div>
-                  <div><div style={labelSm(isDark)}>Sanctioned</div><div style={{ color: 'var(--on-surface)' }}>{formatCurrency(c.sanctioned_amount || c.parent_case?.sanctioned_amount)}</div></div>
-                  <div><div style={labelSm(isDark)}>Disbursed</div><div style={{ color: isDark ? '#6ee7b7' : '#059669', fontWeight: 700 }}>{formatCurrency(c.total_disbursed_amount || c.parent_case?.total_disbursed_amount)}</div></div>
-                  <div><div style={labelSm(isDark)}>Updated</div><div style={{ color: 'var(--on-surface)' }}>{formatRelative(c.updated_at)}</div></div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: mutedColor }}>
+                  <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {[c.customer?.created_by?.name, c.product_type, formatRelative(c.updated_at)].filter(Boolean).join(' · ')}
+                  </span>
+                  <ChevronRight size={14} style={{ flexShrink: 0, opacity: 0.6 }} />
                 </div>
 
                 {(() => {
                   const { pending, unseenCompleted } = getPullAlert(c);
                   return (pending.length > 0 || unseenCompleted.length > 0) && (
-                    <div style={{ marginBottom: 10 }}>
+                    <div style={{ marginTop: 6 }}>
                       <PullAlertBadge pending={pending} unseenCompleted={unseenCompleted} isDark={isDark} />
                     </div>
                   );
                 })()}
                 {getBureau(c)?.state && (
-                  <div style={{ marginBottom: 10 }}>
+                  <div style={{ marginTop: 6 }}>
                     <BureauConsentBadge status={getBureau(c)} isDark={isDark} />
                   </div>
                 )}
                 {c.alert_flag === 'PDD_PENDING' && (
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: isDark ? '#78350F' : '#FEF3C7', color: isDark ? '#FDE68A' : '#92400E', padding: '3px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700, marginBottom: 10 }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: isDark ? '#78350F' : '#FEF3C7', color: isDark ? '#FDE68A' : '#92400E', padding: '3px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700, marginTop: 6 }}>
                     <AlertTriangle size={12} /> PDD Pending
                   </div>
                 )}
                 {c.data_purged_at && (
-                  <div style={{ marginBottom: 10 }}><DataPurgedBadge /></div>
+                  <div style={{ marginTop: 6 }}><DataPurgedBadge /></div>
                 )}
 
-                <button
-                  onClick={() => goToCase(c)}
-                  style={{
-                    width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-                    background: 'transparent', border: '1px solid var(--outline)', borderRadius: 8,
-                    padding: '8px 10px', fontSize: 12, fontWeight: 700, color: '#4f46e5', cursor: 'pointer',
-                  }}
-                >
-                  {c.stage === 'DRAFT' ? 'Resume Wizard' : c.stage === 'DATA_COLLECTION' ? 'Continue to ESR' : 'View Case'}
-                  <ChevronRight size={13} />
-                </button>
               </div>
             );
           })}
@@ -829,7 +888,7 @@ const CustomersListPage = () => {
                       {c.parent_case_id && !childCaseSuffix(c) && <div style={{ fontSize: 10, color: mutedColor, marginTop: 2 }}>↳ CASE-{c.parent_case_id}</div>}
                     </td>
                     <td style={cellStyle}>
-                      <div style={{ fontWeight: 700, color: isDark ? '#fff' : '#4f46e5', cursor: 'pointer' }} onClick={() => navigate(`/cases/${c.id}`)}>
+                      <div style={{ fontWeight: 700, color: isDark ? '#fff' : 'var(--primary)', cursor: 'pointer' }} onClick={() => navigate(`/cases/${c.id}`)}>
                         {toTitleCase(isUsableEntityName(c.customer_name) ? c.customer_name : resolveEntityName(c.customer)) || '—'}
                       </div>
                       <div style={{ fontSize: 10, color: mutedColor, marginTop: 2 }}>
@@ -883,7 +942,7 @@ const CustomersListPage = () => {
                     <td style={cellStyle}>
                       <button
                         onClick={() => goToCase(c)}
-                        style={{ background: 'transparent', border: 'none', padding: '4px 6px', fontSize: 11, fontWeight: 700, color: '#4f46e5', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                        style={{ background: 'transparent', border: 'none', padding: '4px 6px', fontSize: 11, fontWeight: 700, color: 'var(--primary)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                       >
                         {c.stage === 'DRAFT' ? 'Resume' : c.stage === 'DATA_COLLECTION' ? 'ESR' : 'View'}
                       </button>
@@ -899,9 +958,11 @@ const CustomersListPage = () => {
       {!loading && pagedCases.length > 0 && (
         <>
           {totalPages > 1 && (
-            <div style={{ padding: '14px 20px', borderTop: '1px solid var(--outline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+            <div style={{ padding: isMobile ? '8px 12px' : '14px 20px', borderTop: '1px solid var(--outline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
               <span style={{ fontSize: 12, color: mutedColor }}>
-                Showing {(page - 1) * LIMIT + 1} to {Math.min(page * LIMIT, stats.totalCases)} of {stats.totalCases} results
+                {isMobile
+                  ? `${(page - 1) * LIMIT + 1}–${Math.min(page * LIMIT, stats.totalCases)} of ${stats.totalCases}`
+                  : `Showing ${(page - 1) * LIMIT + 1} to ${Math.min(page * LIMIT, stats.totalCases)} of ${stats.totalCases} results`}
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
