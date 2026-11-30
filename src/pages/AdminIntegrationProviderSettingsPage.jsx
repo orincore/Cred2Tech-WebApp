@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-hot-toast';
-import { Network, ShieldCheck, FileSpreadsheet, Landmark, ChevronUp, ChevronDown, Save, RotateCcw, Info } from 'lucide-react';
+import { Network, ShieldCheck, FileSpreadsheet, Landmark, IdCard, ChevronUp, ChevronDown, Save, RotateCcw, Info } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import SectionCard from '../components/ui/SectionCard';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -27,6 +27,7 @@ const MODULES = [
   { key: 'GST', apiPath: '/admin/integration-providers/gst', label: 'GST', icon: FileSpreadsheet, pullLabel: 'GST pull' },
   { key: 'ITR', apiPath: '/admin/integration-providers/itr', label: 'ITR Analytics', icon: FileSpreadsheet, pullLabel: 'ITR analytics pull' },
   { key: 'BANK', apiPath: '/admin/integration-providers/bank', label: 'Bank Statement', icon: Landmark, pullLabel: 'bank statement pull' },
+  { key: 'PAN', apiPath: '/admin/integration-providers/pan', label: 'PAN Lookup', icon: IdCard, pullLabel: 'PAN lookup' },
 ];
 
 // Keyed by `${moduleKey}:${provider}` for module-specific wording, with a
@@ -34,6 +35,8 @@ const MODULES = [
 const PROVIDER_DESCRIPTIONS = {
   'BUREAU:SIGNZY': 'Returns the bureau’s own CIBIL PDF report.',
   'BUREAU:BEFISC': 'Returns a single-use web link to the report, not a PDF.',
+  'PAN:BEFISC': 'PAN All-in-One. One call returns name, date of birth, gender, pincode, the masked phone number and GSTINs, so the wizard asks for nothing extra.',
+  'PAN:SIGNZY': 'PAN Simple (name, date of birth) plus PAN to IntelliBiz (GSTINs). Returns no gender, pincode or phone number: the wizards ask the user for gender and pincode, and the consent phone-number check is skipped.',
   SIGNZY: 'Default vendor for this data type.',
   SCOREME: 'Secondary vendor — same interface, used when the default fails.',
 };
@@ -241,7 +244,7 @@ const AdminIntegrationProviderSettingsPage = () => {
       <div style={{ padding: isMobile ? '68px 16px 0' : '24px 24px 0', background: 'var(--bg)', flexShrink: 0 }}>
         <PageHeader
           title="API Provider Settings"
-          subtitle="Turn each data-pull vendor on or off and set the primary / fallback order for Bureau, GST, ITR and Bank statement pulls."
+          subtitle="Turn each data-pull vendor on or off and set the primary / fallback order for Bureau, GST, ITR, Bank statement and PAN lookups."
           compact={isMobile}
         />
       </div>

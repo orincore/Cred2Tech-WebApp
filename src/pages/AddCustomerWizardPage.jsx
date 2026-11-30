@@ -10,6 +10,8 @@ import { toast } from 'react-hot-toast';
 import Skeleton from '../components/ui/Skeleton';
 import { CheckCircle2, ChevronRight, Check, AlertCircle, Landmark, SatelliteDish, Clock, Pencil, Wallet, UserPlus } from 'lucide-react';
 import PanRecordPanel from '../components/ui/PanRecordPanel';
+import PanManualDetailsFields from '../components/PanManualDetailsFields';
+import { manualDetailsState, manualDetailsMessage, PINCODE_RE } from '../utils/panManualDetails';
 import { decideCaseUrlSync } from '../utils/caseUrlSync';
 import GstAnalyticsForm from '../components/GstAnalyticsForm';
 import ItrAnalyticsForm from '../components/ItrAnalyticsForm';
@@ -280,6 +282,22 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
   // anything — every field, including Mobile Number, now requires the
   // customer to type and verify it fresh for each new case. An existing
   // case's restoreSession() below remains authoritative for resumed cases.
+
+  // Gender + pincode normally come from the PAN record. When the fallback PAN vendor is (or was) the one
+  // answering, it returns neither, so the user types them in (see utils/panManualDetails.js).
+  //   panManualDefault - the admin-configured primary vendor is the fallback one: show the inputs from the start
+  //   panManualMap     - 'primary' / co-applicant row index -> true when the vendor that actually served that PAN
+  //                      lacks them (from the consent and verify responses); beats the default for that person
+  const [panManualDefault, setPanManualDefault] = useState(false);
+  const [panManualMap, setPanManualMap] = useState({});
+  const markPanManual = (key, value) => setPanManualMap(prev => ({ ...prev, [key]: !!value }));
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/external/pan/provider-status')
+      .then(res => { if (!cancelled) setPanManualDefault(!!res.data?.manual_details_required); })
+      .catch(() => { /* never blocks the wizard: no flag = the vendor supplies them, as before */ });
+    return () => { cancelled = true; };
+  }, []);
 
   const [panVerifying, setPanVerifying] = useState(false);
   const [panVerifyFailed, setPanVerifyFailed] = useState(false);
@@ -780,6 +798,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         case_id: draft.targetCaseId,
       });
       setConsentRequest({ id: result.id, status: result.status });
+      markPanManual('primary', result.pan_details_manual);
       toast.success(`Consent OTP sent via SMS to ${mobile}. Waiting for the customer to approve.`);
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Failed to send consent request';
@@ -837,6 +856,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         customer_id: draft.targetCustomerId,
         case_id: draft.targetCaseId,
       });
+      markPanManual('primary', result.pan_details_manual);
       setSelfConsentModal({
         target: 'primary',
         id: result.id,
@@ -926,6 +946,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         applicant_id: targetAppId,
       });
       setCoappConsent((prev) => ({ ...prev, [index]: { id: result.id, status: result.status } }));
+      markPanManual(index, result.pan_details_manual);
       toast.success(`Consent OTP sent via SMS to ${app.mobile}. Waiting for them to approve.`);
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Failed to send consent request';
@@ -964,6 +985,7 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         case_id: targetCaseId,
         applicant_id: targetAppId,
       });
+      markPanManual(index, result.pan_details_manual);
       setSelfConsentModal({
         target: index,
         id: result.id,
@@ -1045,9 +1067,14 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
         customer_id: targetCustomerId,
         case_id: targetCaseId,
         is_coapplicant: isCoapplicant,
-        applicant_id: applicantId
+        applicant_id: applicantId,
+        // Whatever the user has typed so far. Only used server-side when the vendor that served this PAN
+        // returned no gender/pincode of its own (and only if well formed); otherwise ignored.
+        gender: (isCoapplicant ? formData.applicants[idx]?.gender : formData.gender) || undefined,
+        pincode: (isCoapplicant ? formData.applicants[idx]?.pincode : formData.pincode) || undefined,
       });
       const data = res.data;
+      markPanManual(isCoapplicant ? idx : 'primary', data.manual_details_required);
 
       const entityName = data.name || '';
       const entityDob = toDateInputValue(data.dob);
@@ -1375,9 +1402,45 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
     setStep1SubPage('coapplicants');
   };
 
-  // Gender and pincode are no longer typed in: PAN verification (/external/pan/verify) returns
-  // them from the PAN record and saves them onto the applicant server-side; handleVerifyPan below
-  // only mirrors them into local state.
+  // Gender and pincode normally are not typed in: PAN verification (/external/pan/verify) returns
+  // them from the PAN record and saves them onto the applicant server-side; handleVerifyPan above
+  // only mirrors them into local state. They ARE typed in when the fallback PAN vendor served the
+  // PAN (it returns neither): the inputs below (PanManualDetailsFields) call these two handlers.
+  //
+  // Saved straight away, not just on Save & Next: the stepper lets a user jump to any unlocked step,
+  // bypassing the Step 1 submit, and a bureau pull must never run against a stale/unset value.
+  // pincodeSaveSeq guards against an in-flight save landing after a newer edit.
+  const pincodeSaveSeq = useRef(0);
+  const savePincode = async (value) => {
+    if (!caseId) return; // no case yet - ensureDraftSaved/handleStep1Submit persist it once one exists
+    const primaryApp = formData.applicants.find(a => a.type === 'PRIMARY');
+    if (!primaryApp?.id || primaryApp.pincode === value) return;
+    const seq = ++pincodeSaveSeq.current;
+    try {
+      const savedApp = await caseService.addApplicant(caseId, { ...primaryApp, pincode: value, gender: formData.gender || primaryApp.gender || '', dob: primaryApp.dob || formData.dob });
+      if (seq !== pincodeSaveSeq.current) return; // a newer save superseded this one
+      setFormData(prev => ({ ...prev, applicants: prev.applicants.map(a => a.type === 'PRIMARY' ? savedApp : a) }));
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save pincode');
+    }
+  };
+  const handlePincodeBlur = () => { if (PINCODE_RE.test(formData.pincode || '')) savePincode(formData.pincode); };
+  const handlePincodeChange = (value) => {
+    setFormData(prev => ({ ...prev, pincode: value }));
+    if (PINCODE_RE.test(value)) savePincode(value);
+  };
+  const handleGenderChange = async (value) => {
+    setFormData(prev => ({ ...prev, gender: value }));
+    if (!caseId) return;
+    const primaryApp = formData.applicants.find(a => a.type === 'PRIMARY');
+    if (!primaryApp?.id || primaryApp.gender === value) return;
+    try {
+      const savedApp = await caseService.addApplicant(caseId, { ...primaryApp, gender: value, pincode: primaryApp.pincode || formData.pincode, dob: primaryApp.dob || formData.dob });
+      setFormData(prev => ({ ...prev, applicants: prev.applicants.map(a => a.type === 'PRIMARY' ? savedApp : a) }));
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save gender');
+    }
+  };
 
   const handleStep1Submit = async (e) => {
     e.preventDefault();
@@ -1391,6 +1454,13 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
     if (coApplicantMissingDob) return toast.error(`Date of Birth is required for co-applicant ${coApplicantMissingDob.name || coApplicantMissingDob.pan_number}.`);
     const coApplicantMissingProfession = formData.applicants.find(a => a.type === 'CO_APPLICANT' && (a.is_professional === true || a.is_professional === 'true') && !a.profession_type);
     if (coApplicantMissingProfession) return toast.error(`Profession is required for co-applicant ${coApplicantMissingProfession.name || coApplicantMissingProfession.pan_number}.`);
+    // Gender / pincode, only where the PAN vendor could not supply them.
+    if (primaryManual.missing) return toast.error(manualDetailsMessage(primaryManual));
+    const coMissingManual = formData.applicants.findIndex((a, i) => a.type === 'CO_APPLICANT' && a.pan_number && coManual(a, i).missing);
+    if (coMissingManual >= 0) {
+      const a = formData.applicants[coMissingManual];
+      return toast.error(manualDetailsMessage(coManual(a, coMissingManual), `co-applicant ${a.name || a.pan_number}`));
+    }
 
     try {
       setSaving(true);
@@ -1608,6 +1678,21 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
   // clicked past with any of them still empty, same treatment as
   // AddSalariedCustomerWizardPage's equivalent button.
   const isProfessional = formData.is_professional === 'true' || formData.is_professional === true;
+  // Gender + pincode typed in by the user, only when the vendor that served the PAN did not return them.
+  const primaryManual = manualDetailsState({
+    pan: formData.business_pan,
+    manualFlag: panManualMap.primary ?? panManualDefault,
+    verified: formData.pan_verified,
+    gender: formData.gender,
+    pincode: formData.pincode,
+  });
+  const coManual = (a, i) => manualDetailsState({
+    pan: a.pan_number,
+    manualFlag: panManualMap[i] ?? panManualDefault,
+    verified: a.pan_verified,
+    gender: a.gender,
+    pincode: a.pincode,
+  });
   // Everything the customer can actually fill in BEFORE consent exists —
   // gates the Request Consent button itself. business_name/dob are
   // deliberately excluded: they're read-only, auto-fetched by PAN
@@ -1625,13 +1710,16 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
   // only ever gates the *next* step (Save & Next), never Request Consent.
   // Gender and pincode are not asked for any more: they come from the verified PAN record
   // (and so cannot gate Request Consent either, which happens before the PAN is verified).
-  const step1BusinessFieldsValid = step1ConsentFieldsValid && !!formData.dob;
+  // The exception: when the fallback PAN vendor served the PAN it returns no gender or pincode, the inputs are
+  // shown (primaryManual) and must be filled before moving on.
+  const step1BusinessFieldsValid = step1ConsentFieldsValid && !!formData.dob && !primaryManual.missing;
   const step1BusinessValid = step1BusinessFieldsValid && !!formData.mobile_verified;
   // Gates the final Step 1 submit ("Continue to Financials") in addition to
   // the business-subpage fields above — handleStep1Submit also requires
-  // every co-applicant that has a PAN entered to have a DOB too.
+  // every co-applicant that has a PAN entered to have a DOB too (and their gender/pincode when those had
+  // to be typed in).
   const step1CoApplicantsValid = step1BusinessValid
-    && !formData.applicants.some(a => a.type === 'CO_APPLICANT' && a.pan_number && !a.dob);
+    && !formData.applicants.some((a, i) => a.type === 'CO_APPLICANT' && a.pan_number && (!a.dob || coManual(a, i).missing));
   // Same product/property requirement handleStep3Submit already
   // toast-validates on submit.
   const step3Valid = !!formData.product_type
@@ -1967,6 +2055,24 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
                         )}
                       </div>
 
+                      {/* Only when the PAN vendor in use returns no gender/pincode (the fallback vendor, or an
+                          admin-set primary of it): the user types them in so the journey never stops. With
+                          the normal vendor this never renders. */}
+                      {primaryManual.show && (
+                        <>
+                          <div className="field-group-title" style={{ marginTop: 4 }}>Details not available from the PAN record</div>
+                          <PanManualDetailsFields
+                            idPrefix="primary_"
+                            pincode={formData.pincode}
+                            gender={formData.gender}
+                            showGender={primaryManual.showGender}
+                            onPincodeChange={handlePincodeChange}
+                            onPincodeBlur={handlePincodeBlur}
+                            onGenderChange={handleGenderChange}
+                          />
+                        </>
+                      )}
+
                       {/* Hidden until consent is actually granted — before that,
                     business_name/dob are always empty (they're only ever
                     auto-fetched by PAN verification, which itself only
@@ -2217,6 +2323,20 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
                                       co-applicant's own GST pull (backend coApplicantVendorIncome.js
                                       fills it whenever applicants.industry is empty). */}
                                 </div>
+                                {/* Gender / pincode typed in, only when the vendor that served THIS co-applicant's PAN
+                                    returns none (see the primary applicant's identical block above). */}
+                                {coManual(app, realIdx).show && (
+                                  <PanManualDetailsFields
+                                    idPrefix={`co${realIdx}_`}
+                                    style={{ marginBottom: 16 }}
+                                    pincode={app.pincode}
+                                    gender={app.gender}
+                                    showGender={coManual(app, realIdx).showGender}
+                                    onPincodeChange={(v) => updateApplicantRow(realIdx, 'pincode', v)}
+                                    onPincodeBlur={() => {}}
+                                    onGenderChange={(v) => updateApplicantRow(realIdx, 'gender', v)}
+                                  />
+                                )}
                                 {/* Same pattern as the primary applicant's Full Name/DOB
                                 block above: never user-editable, so hidden entirely
                                 until PAN verification has actually autofetched a
