@@ -9,6 +9,8 @@ import { toast } from 'react-hot-toast';
 import Skeleton from '../components/ui/Skeleton';
 import { CheckCircle2, Check, Pencil, Landmark, FileText, Lightbulb, AlertCircle, Wallet, UserPlus } from 'lucide-react';
 import PanRecordPanel from '../components/ui/PanRecordPanel';
+import PanManualDetailsFields from '../components/PanManualDetailsFields';
+import { manualDetailsState, manualDetailsMessage, PINCODE_RE } from '../utils/panManualDetails';
 import { hasCarriedOverIdentity } from '../utils/caseIdentity';
 import { decideCaseUrlSync } from '../utils/caseUrlSync';
 import api from '../api/axiosInstance';
@@ -156,6 +158,21 @@ const AddSalariedCustomerWizardPage = () => {
     fetchBalance();
     const interval = setInterval(fetchBalance, 10000);
     return () => { cancelled = true; clearInterval(interval); };
+  }, []);
+
+  // Gender + pincode normally come from the PAN record. When the fallback PAN vendor is (or was) the one
+  // answering, it returns neither, so the user types them in (see utils/panManualDetails.js; same logic as
+  // AddCustomerWizardPage). panManualDefault = the admin-set primary vendor is the fallback one;
+  // panManualMap = 'primary' / co-applicant row index -> the vendor that actually served that PAN lacks them.
+  const [panManualDefault, setPanManualDefault] = useState(false);
+  const [panManualMap, setPanManualMap] = useState({});
+  const markPanManual = (key, value) => setPanManualMap(prev => ({ ...prev, [key]: !!value }));
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/external/pan/provider-status')
+      .then(res => { if (!cancelled) setPanManualDefault(!!res.data?.manual_details_required); })
+      .catch(() => { /* never blocks the wizard: no flag = the vendor supplies them, as before */ });
+    return () => { cancelled = true; };
   }, []);
 
   const [panVerifying, setPanVerifying] = useState(false);
@@ -472,6 +489,7 @@ const AddSalariedCustomerWizardPage = () => {
         case_id: draft.targetCaseId,
       });
       setConsentRequest({ id: result.id, status: result.status });
+      markPanManual('primary', result.pan_details_manual);
       toast.success(`Consent OTP sent via SMS to ${mobile}. Waiting for the customer to approve.`);
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Failed to send consent request';
@@ -539,6 +557,7 @@ const AddSalariedCustomerWizardPage = () => {
         applicant_id: targetAppId,
       });
       setCoappConsent((prev) => ({ ...prev, [index]: { id: result.id, status: result.status } }));
+      markPanManual(index, result.pan_details_manual);
       toast.success(`Consent OTP sent via SMS to ${app.mobile}. Waiting for them to approve.`);
     } catch (err) {
       const errMsg = err.response?.data?.error || err.message || 'Failed to send consent request';
@@ -607,9 +626,14 @@ const AddSalariedCustomerWizardPage = () => {
         customer_id: targetCustomerId,
         case_id: targetCaseId,
         is_coapplicant: isCoapplicant,
-        applicant_id: applicantId
+        applicant_id: applicantId,
+        // Whatever the user has typed so far; the server uses it only when the vendor that served this
+        // PAN returned no gender/pincode of its own (and only if well formed).
+        gender: (isCoapplicant && idx !== null ? formData.applicants[idx]?.gender : formData.gender) || undefined,
+        pincode: (isCoapplicant && idx !== null ? formData.applicants[idx]?.pincode : formData.pincode) || undefined,
       });
       const data = res.data;
+      markPanManual(isCoapplicant && idx !== null ? idx : 'primary', data.manual_details_required);
 
       const entityName = data.name || '';
       const entityDob = toDateInputValue(data.dob);
@@ -737,15 +761,55 @@ const AddSalariedCustomerWizardPage = () => {
     setFormData(prev => ({ ...prev, applicants: arr }));
   };
 
-  // Gender and pincode are no longer typed in: PAN verification (/external/pan/verify) returns
+  // Gender and pincode normally are not typed in: PAN verification (/external/pan/verify) returns
   // them from the PAN record and saves them onto the applicant server-side; handleVerifyPan
-  // only mirrors them into local state.
+  // only mirrors them into local state. They ARE typed in when the fallback PAN vendor served the PAN
+  // (it returns neither): PanManualDetailsFields calls these handlers. Saved straight away so a bureau
+  // pull never runs against a stale/unset value; pincodeSaveSeq drops an in-flight save a newer edit beat.
+  const pincodeSaveSeq = useRef(0);
+  const savePincode = async (value) => {
+    if (!caseId) return; // no case yet - handleStep1Submit persists it once one exists
+    const primaryApp = formData.applicants.find(a => a.type === 'PRIMARY');
+    if (!primaryApp?.id || primaryApp.pincode === value) return;
+    const seq = ++pincodeSaveSeq.current;
+    try {
+      const savedApp = await caseService.addApplicant(caseId, { ...primaryApp, pincode: value, gender: formData.gender || primaryApp.gender || '', dob: primaryApp.dob || formData.dob });
+      if (seq !== pincodeSaveSeq.current) return;
+      setFormData(prev => ({ ...prev, applicants: prev.applicants.map(a => a.type === 'PRIMARY' ? savedApp : a) }));
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save pincode');
+    }
+  };
+  const handlePincodeBlur = () => { if (PINCODE_RE.test(formData.pincode || '')) savePincode(formData.pincode); };
+  const handlePincodeChange = (value) => {
+    setFormData(prev => ({ ...prev, pincode: value }));
+    if (PINCODE_RE.test(value)) savePincode(value);
+  };
+  const handleGenderChange = async (value) => {
+    setFormData(prev => ({ ...prev, gender: value }));
+    if (!caseId) return;
+    const primaryApp = formData.applicants.find(a => a.type === 'PRIMARY');
+    if (!primaryApp?.id || primaryApp.gender === value) return;
+    try {
+      const savedApp = await caseService.addApplicant(caseId, { ...primaryApp, gender: value, pincode: primaryApp.pincode || formData.pincode, dob: primaryApp.dob || formData.dob });
+      setFormData(prev => ({ ...prev, applicants: prev.applicants.map(a => a.type === 'PRIMARY' ? savedApp : a) }));
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save gender');
+    }
+  };
 
   const handleStep1Submit = async (e) => {
     e.preventDefault();
     if (!formData.business_pan) return toast.error('PAN is required.');
     if (!formData.business_name) return toast.error('Name is required.');
     if (!formData.mobile_verified) return toast.error('Primary Mobile must be verified before proceeding.');
+    // Gender / pincode, only where the PAN vendor could not supply them.
+    if (primaryManual.missing) return toast.error(manualDetailsMessage(primaryManual));
+    const coMissingManual = formData.applicants.findIndex((a, i) => a.type === 'CO_APPLICANT' && a.pan_number && coManual(a, i).missing);
+    if (coMissingManual >= 0) {
+      const a = formData.applicants[coMissingManual];
+      return toast.error(manualDetailsMessage(coManual(a, coMissingManual), `co-applicant ${a.name || a.pan_number}`));
+    }
 
     try {
       setSaving(true);
@@ -840,6 +904,21 @@ const AddSalariedCustomerWizardPage = () => {
   // exist yet, and business_name could never exist because consent hadn't
   // been requested yet. Mirrors AddCustomerWizardPage's identical fix
   // (step1ConsentFieldsValid/step1BusinessFieldsValid).
+  // Gender + pincode typed in by the user, only when the vendor that served the PAN did not return them.
+  const primaryManual = manualDetailsState({
+    pan: formData.business_pan,
+    manualFlag: panManualMap.primary ?? panManualDefault,
+    verified: formData.pan_verified,
+    gender: formData.gender,
+    pincode: formData.pincode,
+  });
+  const coManual = (a, i) => manualDetailsState({
+    pan: a.pan_number,
+    manualFlag: panManualMap[i] ?? panManualDefault,
+    verified: a.pan_verified,
+    gender: a.gender,
+    pincode: a.pincode,
+  });
   const step1ConsentFieldsValid = !!formData.business_pan
     && !!formData.business_mobile
     && !!formData.business_email;
@@ -849,7 +928,11 @@ const AddSalariedCustomerWizardPage = () => {
   // Request Consent.
   // Gender and pincode are not asked for any more: they come from the verified PAN record
   // (and so cannot gate Request Consent either, which happens before the PAN is verified).
-  const step1FieldsValid = step1ConsentFieldsValid && !!formData.business_name;
+  // The exception: when the fallback PAN vendor served a PAN it returns no gender or pincode, so the inputs are
+  // shown and must be filled (for the applicant and for every co-applicant that has a PAN).
+  const step1FieldsValid = step1ConsentFieldsValid && !!formData.business_name
+    && !primaryManual.missing
+    && !formData.applicants.some((a, i) => a.type === 'CO_APPLICANT' && a.pan_number && coManual(a, i).missing);
   const step1Valid = step1FieldsValid && !!formData.mobile_verified;
 
   // A bare centered spinner (the old version of this) replaces the ENTIRE
@@ -1135,6 +1218,24 @@ const AddSalariedCustomerWizardPage = () => {
 
                       </div>
 
+                      {/* Only when the PAN vendor in use returns no gender/pincode (the fallback vendor, or an
+                          admin-set primary of it): the user types them in so the journey never stops. With
+                          the normal vendor this never renders. */}
+                      {primaryManual.show && (
+                        <>
+                          <div className="field-group-title" style={{ marginTop: 4 }}>Details not available from the PAN record</div>
+                          <PanManualDetailsFields
+                            idPrefix="primary_"
+                            pincode={formData.pincode}
+                            gender={formData.gender}
+                            showGender={primaryManual.showGender}
+                            onPincodeChange={handlePincodeChange}
+                            onPincodeBlur={handlePincodeBlur}
+                            onGenderChange={handleGenderChange}
+                          />
+                        </>
+                      )}
+
                       {/* Hidden until consent is actually granted — before that,
                     business_name/dob are always empty (they're only ever
                     auto-fetched by PAN verification, which itself only
@@ -1329,6 +1430,21 @@ const AddSalariedCustomerWizardPage = () => {
                                     </div>
                                   </FormField>
                                 </div>
+
+                                {/* Gender / pincode typed in, only when the vendor that served THIS co-applicant's PAN
+                                    returns none (see the primary applicant's identical block above). */}
+                                {coManual(app, realIdx).show && (
+                                  <PanManualDetailsFields
+                                    idPrefix={`co${realIdx}_`}
+                                    style={{ marginBottom: 16 }}
+                                    pincode={app.pincode}
+                                    gender={app.gender}
+                                    showGender={coManual(app, realIdx).showGender}
+                                    onPincodeChange={(v) => updateApplicantRow(realIdx, 'pincode', v)}
+                                    onPincodeBlur={() => {}}
+                                    onGenderChange={(v) => updateApplicantRow(realIdx, 'gender', v)}
+                                  />
+                                )}
 
                                 {/* 1 or 2 fields depending on the answer; the row always shares the full width. */}
                                 <div className="grid-auto" style={{ marginBottom: 16 }}>
