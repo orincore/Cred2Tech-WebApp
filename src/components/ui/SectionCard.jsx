@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 // dashboard. Replaces the repeated hand-rolled "header row + body" div.
 const SectionCard = ({ title, subtitle, actions, children, delay = 0, className = '' }) => (
   <motion.div
-    className={className}
+    className={className ? `c2t-section ${className}` : 'c2t-section'}
     initial={{ opacity: 0, y: 12 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
@@ -18,6 +18,7 @@ const SectionCard = ({ title, subtitle, actions, children, delay = 0, className 
   >
     {(title || actions) && (
       <div
+        className="c2t-section-head"
         style={{
           padding: '16px 20px',
           borderBottom: '1px solid var(--outline)',

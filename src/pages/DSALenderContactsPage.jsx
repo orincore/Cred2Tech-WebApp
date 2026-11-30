@@ -298,7 +298,7 @@ export default function DSALenderContactsPage() {
         .dlc-page .card, .dlc-page .btn, .dlc-page .badge, .dlc-page .form-control,
         .dlc-page .modal-box, .dlc-page .table-wrapper, .dlc-page table { border-radius: 0 !important; }
         @media (max-width: 768px) {
-          .dlc-page > div { padding: 80px 24px 24px !important; }
+          .dlc-page > div { padding: 68px 16px 24px !important; }
         }
       `}</style>
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px' }}>
@@ -307,18 +307,24 @@ export default function DSALenderContactsPage() {
         subtitle="Manage lender contacts & payout slabs"
       />
       {isAdmin && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+        <>
+        <div className="c2t-hide-phone" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
           <button onClick={() => setLenderModal({ open: true })} style={btnPrimary}>
             <Plus size={16} /> Add Lender
           </button>
         </div>
+        {/* Phones: the same action as a floating button (the header button is hidden there) */}
+        <button type="button" className="c2t-fab" aria-label="Add lender" onClick={() => setLenderModal({ open: true })}>
+          <Plus size={22} />
+        </button>
+        </>
       )}
 
-      <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 24 }}>
+      <div className="c2t-hide-phone" style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 24 }}>
         Contact details & commission rules per lender — configured per product
       </div>
 
-      <div style={{
+      <div className="c2t-hide-phone" style={{
         background: 'var(--info-bg)', border: '1px solid var(--info)', borderRadius: 0,
         padding: '12px 16px', marginBottom: 24, display: 'flex', gap: 10,
         fontSize: 13, color: 'var(--info)', lineHeight: 1.5

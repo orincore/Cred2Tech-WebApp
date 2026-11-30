@@ -19,6 +19,9 @@ const WALLET_ROLES = ['DSA_ADMIN', 'DSA_MEMBER', 'SUB_DSA'];
  * the actual content for a small screen. Defaults to false, so every existing
  * caller renders pixel-identical to before; opt in per page (or per
  * breakpoint, e.g. `compact={isMobile}`).
+ *
+ * On phones (CSS only, nothing above 768px changes) the page's own big heading is hidden because the top bar already names
+ * the page, and the subtitle, bell, wallet chip and `actions` share one row (index.css, `.c2t-page-header`).
  */
 const PageHeader = ({ title, subtitle, breadcrumbs = [], actions = null, compact = false }) => {
   const { user } = useAuth();
@@ -36,7 +39,7 @@ const PageHeader = ({ title, subtitle, breadcrumbs = [], actions = null, compact
   }, [user?.role]);
 
   return (
-    <div className="c2t-page-header" style={{ marginBottom: compact ? 14 : 28, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', width: '100%' }}>
+    <div className={breadcrumbs.length === 0 && !actions ? 'c2t-page-header c2t-ph-bare' : 'c2t-page-header'} style={{ marginBottom: compact ? 14 : 28, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', width: '100%' }}>
       <div>
         {breadcrumbs.length > 0 && (
           <nav style={{
@@ -69,9 +72,10 @@ const PageHeader = ({ title, subtitle, breadcrumbs = [], actions = null, compact
       {/* Right-hand group: bell + wallet chip + any page-level actions share one
           row and wrap together on narrow screens. */}
       <div className="c2t-page-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, flexWrap: 'wrap' }}>
-        <NotificationBell />
+        <span className="c2t-ph-status"><NotificationBell /></span>
         {walletBalance !== null && (
           <button
+            className="c2t-ph-status"
             onClick={() => navigate('/wallet')}
             title="View wallet"
             style={{
@@ -90,7 +94,7 @@ const PageHeader = ({ title, subtitle, breadcrumbs = [], actions = null, compact
             onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--surface)'; }}
           >
             <Wallet size={16} color="var(--primary)" />
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--on-surface)' }}>{walletBalance.toLocaleString()} Credits</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--on-surface)' }}>{walletBalance.toLocaleString()}<span className="c2t-credits-word"> Credits</span></span>
           </button>
         )}
         {actions}

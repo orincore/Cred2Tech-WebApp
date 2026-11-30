@@ -19,7 +19,8 @@ import { getUnallocatedDirectMsmeCount } from '../../api/adminMsmeService';
 const TICKET_ADMIN_ROLES = ['SUPER_ADMIN', 'CRED2TECH_MEMBER'];
 const UNREAD_POLL_MS = 30000;
 
-const Sidebar = ({ isOpen, isMobile, showMobile, onClose }) => {
+// hiddenPaths (phones only): destinations already on the bottom tab bar, left out of this menu so nothing appears twice.
+const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) => {
   const { user, logout, hasRole } = useAuth();
   // ESR API clients: which of their sidebar sections to show comes from the server's feature flags (no request at all for any other role).
   const isApiClient = hasRole(API_CLIENT_ROLES);
@@ -116,6 +117,7 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose }) => {
       if (isVirtualWorkspaceGated && !restrictedNavItemIds.includes(item.id)) return false;
       if (item.esrFlags && !item.esrFlags.some((f) => esrFeatures.flag(f))) return false;
       if (searchQuery && !item.label.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+      if (isMobile && !searchQuery && hiddenPaths.includes(item.path)) return false; // already a tab on the bottom bar
       return true;
     })
     .map((item) => {
@@ -139,20 +141,23 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose }) => {
   
   return (
     <aside style={{
-      width: 'var(--sidebar-width)',
+      width: isMobile ? 'min(84vw, 320px)' : 'var(--sidebar-width)',
       background: 'var(--sidebar-bg)',
       minHeight: '100dvh',
       height: '100dvh',
       position: 'fixed',
       top: 0,
-      left: sidebarVisible ? 0 : 'calc(-1 * var(--sidebar-width))',
+      // Phones: slides in from the RIGHT, the same side as the "More" tab that opens it. Larger screens: from the left, as before.
+      ...(isMobile
+        ? { right: sidebarVisible ? 0 : 'calc(-1 * min(84vw, 320px) - 8px)' }
+        : { left: sidebarVisible ? 0 : 'calc(-1 * var(--sidebar-width))' }),
       bottom: 0,
       display: 'flex',
       flexDirection: 'column',
-      zIndex: isMobile ? 200 : 100,
-      borderRight: '1px solid var(--sidebar-border)',
-      transition: 'left 0.3s ease',
-      boxShadow: isMobile && sidebarVisible ? '4px 0 16px rgba(0,0,0,0.3)' : 'none',
+      zIndex: isMobile ? 410 : 100, // phones: above the top bar (300) and tab bar (140)
+      ...(isMobile ? { borderLeft: '1px solid var(--sidebar-border)' } : { borderRight: '1px solid var(--sidebar-border)' }),
+      transition: isMobile ? 'right 0.3s ease' : 'left 0.3s ease',
+      boxShadow: isMobile && sidebarVisible ? '-4px 0 16px rgba(0,0,0,0.3)' : 'none',
     }}>
       {/* Header / Logo */}
       <div style={{

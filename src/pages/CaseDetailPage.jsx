@@ -612,7 +612,7 @@ export default function CaseDetailPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <div className="c2t-hscroll" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {hasRole('DSA_ADMIN') && caseData?.lead_source === 'DIRECT_MSME' && (
             <button className="btn btn-secondary btn-sm" onClick={handleAllocateClick} disabled={isPurged}><Users size={13} /> {caseData.assigned_dsa_user_id ? 'Reallocate Employee' : 'Allocate to Employee'}</button>
           )}

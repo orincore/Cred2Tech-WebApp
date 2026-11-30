@@ -387,7 +387,7 @@ const EditUserPage = () => {
           </div>
 
           {/* Action Buttons — same recipe as CreateUserPage's footer */}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-start', marginTop: 32 }}>
+          <div className="c2t-form-actions" style={{ display: 'flex', gap: 10, justifyContent: 'flex-start', marginTop: 32 }}>
             <button
               type="button"
               onClick={() => navigate(isSelfEdit ? '/profile' : '/users')}

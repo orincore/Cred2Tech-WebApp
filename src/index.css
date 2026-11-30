@@ -661,6 +661,9 @@ tbody td {
   }
 }
 
+/* The floating add button exists only on phones (its look is in the phone block below). */
+.c2t-fab { display: none; }
+
 /* ---- Responsive ---- */
 @media (max-width: 768px) {
   .app-main {
@@ -705,11 +708,119 @@ tbody td {
     padding: 76px 16px 24px !important;
   }
 
+  /* ---- Native-app feel on phones ---- */
+  .c2t-hide-phone { display: none !important; }
+  /* Long forms: Save / Cancel stay pinned above the tab bar instead of waiting at the bottom of a long scroll. */
+  .c2t-form-actions {
+    position: sticky; bottom: 0; z-index: 5; margin: 16px -16px 0 !important; padding: 10px 16px !important; gap: 10px !important;
+    background: var(--bg); border-top: 1px solid var(--outline); box-shadow: 0 -4px 12px rgba(10, 22, 40, 0.05);
+  }
+  .c2t-form-actions > button { flex: 1; min-height: 44px; font-size: 14px !important; }
+  /* A section opened from a phone settings list is already named by its back-arrow header: drop the card's own repeated title. */
+  .c2t-section-detail .c2t-info-head { display: none !important; }
+  .c2t-section-detail .card > h3:first-child { display: none !important; }
+  /* Breadcrumb trails (Dashboard > My Profile > ...) are clutter on a phone: the top bar names the page and the phone's Back button goes up. */
+  .c2t-page-header nav { display: none !important; }
+  /* Profile on phones: each section opens on its own screen under a back-arrow header that already names it. */
+  .c2t-profile-content h2 { display: none !important; }
+  .c2t-info-row { padding: 12px 14px !important; }
+  .c2t-info-head { padding: 12px 14px !important; }
+  /* A row of actions that would wrap onto several lines becomes one row you swipe sideways. */
+  .c2t-hscroll {
+    flex-wrap: nowrap !important; justify-content: flex-start !important; max-width: 100%; width: 100%;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
+  }
+  .c2t-hscroll::-webkit-scrollbar { display: none; }
+  .c2t-hscroll > * { flex-shrink: 0; white-space: nowrap; }
+  /* Floating primary action (native "compose"/"add" button), above the bottom tab bar. */
+  .c2t-fab {
+    position: fixed; right: 16px; bottom: calc(56px + env(safe-area-inset-bottom) + 14px); z-index: 130;
+    width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--primary); color: #fff; box-shadow: 0 6px 18px rgba(10, 22, 40, 0.28);
+    transition: transform .12s ease;
+  }
+  .c2t-fab:active { transform: scale(0.92); }
+  /* The top bar names the page, carries the bell + wallet balance, and the menu lives behind "More": so a page's own header
+     keeps only what is specific to that page (its buttons, breadcrumbs). Nothing is repeated, and a header with nothing of its
+     own to show takes no space at all. */
+  .c2t-page-header h1,
+  .c2t-page-header > div:first-child > p { display: none !important; }
+  .c2t-ph-bare { display: none !important; }
+  .app-shell[data-topbar-status] .c2t-ph-status { display: none !important; }
+  /* What is left (the page's own buttons) flows in one row, wrapping only if it must. */
+  .c2t-page-header { gap: 8px !important; align-items: center !important; margin-bottom: 8px !important; }
+  .c2t-page-header > div:first-child { flex: 0 1 auto; min-width: 0; }
+  .c2t-page-header > .c2t-page-header-actions { display: contents !important; }
+
+  .c2t-topbar-status { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .c2t-topbar-status .btn-icon { width: 34px; height: 34px; padding: 0; }
+  .c2t-wallet-chip {
+    display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 999px;
+    background: var(--surface-low); border: 1px solid var(--outline); color: var(--on-surface); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .c2t-wallet-chip svg { color: var(--primary); }
+  /* The page starts right under the shorter 50px top bar (pages were written for a 60px one and add their own offset). */
+  .c2t-app-main { margin-top: -10px !important; height: calc(100dvh + 10px) !important; }
+  .c2t-topbar-title {
+    flex: 1; min-width: 0; padding: 0 8px; font-size: 15px; font-weight: 700; color: var(--on-surface);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* Wallet chip: icon + number only ("17,092"), the wallet icon already says what it is. */
+  .c2t-credits-word { display: none; }
+
+  /* Bottom tab bar (components/layout/MobileTabBar.jsx). Under the slide-in menu (z 410) and its dimmer (400), above the page. */
+  .c2t-tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 140;
+    display: flex; align-items: stretch;
+    height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface); border-top: 1px solid var(--outline); box-shadow: 0 -2px 10px rgba(10, 22, 40, 0.06);
+  }
+  .c2t-tab {
+    position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: none; background: transparent; color: var(--on-surface); opacity: 0.62; font-size: 10px; font-weight: 600; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: opacity .15s ease, transform .1s ease;
+  }
+  .c2t-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+  .c2t-tab--on { color: var(--primary); opacity: 1; }
+  .c2t-tab--on::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 2px; background: var(--primary); }
+  .c2t-tab:active { transform: scale(0.93); }
+
+  /* ---- Compact cards on phones. Applies to every page that uses the shared card components. ---- */
+  .c2t-stat { padding: 8px 10px !important; min-height: 0 !important; gap: 2px !important; }
+  .c2t-stat > div:first-child { height: 2px !important; }
+  .c2t-stat-title { font-size: 10px !important; letter-spacing: 0.04em !important; line-height: 1.25; }
+  .c2t-stat-value { font-size: 18px !important; margin-top: 2px !important; }
+  .c2t-stat-sub { font-size: 10px !important; margin-top: 1px !important; }
+  .c2t-stat-icon { width: 24px !important; height: 24px !important; margin-left: 6px !important; }
+  .c2t-stat-icon svg { width: 13px !important; height: 13px !important; }
+
+  .c2t-section-head, .c2t-panel-head { padding: 10px 12px !important; gap: 8px !important; }
+  .c2t-section-head h3, .c2t-panel-head h3 { font-size: 13px !important; }
+  .c2t-section-head p, .c2t-panel-head p { font-size: 11px !important; }
+  .c2t-panel-body { padding: 12px !important; }
+  .card-padded { padding: 12px !important; }
+
+  .c2t-empty { padding: 20px 16px !important; gap: 6px !important; }
+  .c2t-empty-icon { width: 38px !important; height: 38px !important; margin-bottom: 0 !important; }
+  .c2t-empty-icon svg { width: 18px !important; height: 18px !important; }
+  .c2t-empty h3 { font-size: 14px !important; }
+  .c2t-empty p { font-size: 12px !important; }
+
+  .c2t-metric-box { padding: 8px 10px !important; }
+  .c2t-quick { padding: 8px 10px !important; gap: 8px !important; }
+  .c2t-quick > div:first-child { width: 26px !important; height: 26px !important; }
+
   /* iOS Safari inflates text in landscape unless told not to. */
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
+}
+
+/* The bottom tab bar exists only on phones. */
+@media (min-width: 769px) {
+  .c2t-tabbar { display: none !important; }
 }
 
 /* Touch screens only: tapping a control is a tap, never a double-tap-to-zoom wait (removes the ~300ms delay). */

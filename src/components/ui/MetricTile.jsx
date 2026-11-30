@@ -41,6 +41,7 @@ const MetricTile = ({ label, value, color = 'var(--text-primary)', icon: Icon, b
   return (
     <motion.div
       {...motionProps}
+      className="c2t-metric-box"
       style={{
         background: highlight ? `${color}14` : 'var(--bg-elevated)',
         border: `1px solid ${highlight ? color : 'var(--border)'}`,

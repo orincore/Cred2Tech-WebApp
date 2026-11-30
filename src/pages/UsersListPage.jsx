@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, SlidersHorizontal, RefreshCw, UserPlus, Edit, Users, ShieldCheck, Wallet } from 'lucide-react';
+import { Search, SlidersHorizontal, RefreshCw, UserPlus, Edit, Users, ShieldCheck, Wallet, ChevronRight } from 'lucide-react';
 import TravelingBorderButton from '../components/TravelingBorderButton';
 import { getUsers } from '../api/userService';
 import { ROLE_OPTIONS, STATUS_OPTIONS } from '../constants/roles';
@@ -133,14 +133,25 @@ const UsersListPage = () => {
 
   return (
     <div style={{ fontFamily: "'Inter', sans-serif", height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--on-surface)', overflow: 'hidden' }}>
+      {isMobile && (
+        <button
+          type="button"
+          data-tour="users-add"
+          className="c2t-fab"
+          aria-label={activeTab === 'subDsa' ? 'Add sub-sourcing partner' : 'Add employee'}
+          onClick={() => navigate(activeTab === 'subDsa' ? '/users/create?role=SUB_DSA' : '/users/create')}
+        >
+          <UserPlus size={22} />
+        </button>
+      )}
       {/* ─── Top header ─── */}
-      <div style={{ padding: isMobile ? '68px 16px 10px' : '24px 24px 16px', background: 'var(--bg)', flexShrink: 0 }}>
+      <div style={{ padding: isMobile ? '68px 12px 6px' : '24px 24px 16px', background: 'var(--bg)', flexShrink: 0 }}>
         <PageHeader
           title="Team Management"
           subtitle={activeTab === 'subDsa' ? 'Manage Your Sub-Sourcing Partners Easily' : 'Manage Your Employees Easily'}
           compact={isMobile}
           actions={
-            <div data-tour="users-add" style={{ display: 'inline-flex' }}>
+            <div className="c2t-hide-phone" data-tour={isMobile ? undefined : 'users-add'} style={{ display: 'inline-flex' }}>
               <TravelingBorderButton
                 onClick={() => navigate(activeTab === 'subDsa' ? '/users/create?role=SUB_DSA' : '/users/create')}
                 size="sm"
@@ -157,7 +168,7 @@ const UsersListPage = () => {
         />
 
         {/* Employees / Sub-DSA tab switcher */}
-        <div data-tour="users-tabs" style={{ display: 'flex', gap: 8, marginTop: isMobile ? 12 : 16 }}>
+        <div data-tour="users-tabs" style={{ display: 'flex', gap: isMobile ? 6 : 8, marginTop: isMobile ? 2 : 16 }}>
           {[
             { key: 'employees', label: 'Employees', count: employees.length },
             { key: 'subDsa', label: 'Sub-Sourcing Partner', count: subDsaUsers.length },
@@ -166,13 +177,14 @@ const UsersListPage = () => {
               key={tab.key}
               onClick={() => handleTabChange(tab.key)}
               style={{
-                padding: '8px 16px',
+                padding: isMobile ? '6px 10px' : '8px 16px',
+                flex: isMobile ? 1 : undefined,
                 borderRadius: 0,
                 border: `1px solid ${activeTab === tab.key ? 'var(--primary)' : 'var(--outline)'}`,
                 borderBottom: activeTab === tab.key ? '2px solid var(--primary)' : '1px solid var(--outline)',
                 background: activeTab === tab.key ? 'var(--primary)0f' : 'var(--surface)',
                 color: activeTab === tab.key ? 'var(--primary)' : 'var(--text-secondary)',
-                fontSize: 13,
+                fontSize: isMobile ? 12 : 13,
                 fontWeight: 700,
                 cursor: 'pointer',
               }}
@@ -187,7 +199,7 @@ const UsersListPage = () => {
       {/* Collapsed to one short line on mobile — the full explanatory copy is
           nice-to-have context, not something worth permanent screen real
           estate on a small viewport. */}
-      <div style={{ borderBottom: '1px solid var(--outline)', padding: isMobile ? '8px 16px' : '12px 20px', background: 'var(--surface)', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+      <div className="c2t-hide-phone" style={{ borderBottom: '1px solid var(--outline)', padding: isMobile ? '8px 16px' : '12px 20px', background: 'var(--surface)', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
         <ShieldCheck size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
         {isMobile ? (
           <p style={{ margin: 0, fontSize: 11, color: 'var(--on-muted)', fontWeight: 500 }}>
@@ -216,21 +228,23 @@ const UsersListPage = () => {
           label+input pairs plus Clear-all, always rendered, before a single
           employee row was visible. Desktop is untouched — all four fields
           stay inline exactly as before. */}
-      <div data-tour="users-filters" style={{ borderBottom: '2px solid var(--outline)', padding: isMobile ? '12px 16px' : '20px 20px', display: 'flex', gap: isMobile ? 10 : 32, flexWrap: 'wrap', alignItems: 'flex-end', background: 'var(--bg)', flexShrink: 0 }}>
+      <div data-tour="users-filters" style={{ borderBottom: isMobile ? '1px solid var(--outline)' : '2px solid var(--outline)', padding: isMobile ? '6px 12px 8px' : '20px 20px', display: 'flex', gap: isMobile ? 10 : 32, flexWrap: 'wrap', alignItems: 'flex-end', background: 'var(--bg)', flexShrink: 0 }}>
 
         {/* Search */}
         <div style={{ flex: isMobile ? '1 1 auto' : 2, minWidth: isMobile ? 140 : 200, maxWidth: isMobile ? 'none' : 360 }}>
-          <span style={labelSm}>Search</span>
+          {!isMobile && <span style={labelSm}>Search</span>}
           <div style={{ position: 'relative' }}>
-            <Search size={13} style={{ position: 'absolute', left: 0, bottom: 9, color: 'var(--on-muted)' }} />
+            <Search size={isMobile ? 15 : 13} style={isMobile ? { position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--on-muted)', opacity: 0.6, pointerEvents: 'none' } : { position: 'absolute', left: 0, bottom: 9, color: 'var(--on-muted)' }} />
             <input
               type="text"
               placeholder="Name, email or mobile…"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              style={{ ...underlineInput(false), paddingLeft: 20 }}
-              onFocus={e => e.target.style.borderBottomColor = 'var(--primary)'}
-              onBlur={e => e.target.style.borderBottomColor = 'var(--outline)'}
+              style={isMobile
+                ? { width: '100%', height: 40, padding: '0 12px 0 34px', border: '1px solid var(--outline)', borderRadius: 10, background: 'var(--surface)', color: 'var(--on-surface)', outline: 'none' }
+                : { ...underlineInput(false), paddingLeft: 20 }}
+              onFocus={isMobile ? undefined : (e => e.target.style.borderBottomColor = 'var(--primary)')}
+              onBlur={isMobile ? undefined : (e => e.target.style.borderBottomColor = 'var(--outline)')}
             />
           </div>
         </div>
@@ -240,10 +254,10 @@ const UsersListPage = () => {
             onClick={() => setShowFilters(v => !v)}
             style={{
               display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
-              padding: '7px 12px', marginBottom: 2, background: 'transparent',
-              border: `1px solid ${activeAdvancedFilterCount > 0 ? 'var(--primary)' : 'var(--outline)'}`,
-              color: activeAdvancedFilterCount > 0 ? 'var(--primary)' : 'var(--on-surface)',
-              fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 0,
+              padding: '0 12px', height: 40, marginBottom: 0, background: showFilters ? 'var(--primary)' : 'var(--surface)',
+              border: `1px solid ${activeAdvancedFilterCount > 0 || showFilters ? 'var(--primary)' : 'var(--outline)'}`,
+              color: showFilters ? '#fff' : activeAdvancedFilterCount > 0 ? 'var(--primary)' : 'var(--on-surface)',
+              fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 10,
             }}
           >
             <SlidersHorizontal size={13} />
@@ -330,7 +344,7 @@ const UsersListPage = () => {
       ) : (
         <>
           {/* Sub-header */}
-          <div style={{ padding: isMobile ? '8px 16px' : '14px 20px', borderBottom: '1px solid var(--outline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg)', flexShrink: 0 }}>
+          <div style={{ padding: isMobile ? '5px 12px' : '14px 20px', borderBottom: '1px solid var(--outline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg)', flexShrink: 0 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--on-surface)' }}>{activeTab === 'subDsa' ? 'Sub-Sourcing Partners' : 'Team Information'}</span>
             <span style={{ fontSize: 12, color: 'var(--on-muted)', fontWeight: 500 }}>{filtered.length} of {tabUsers.length} {activeTab === 'subDsa' ? 'partners' : 'employees'}</span>
           </div>
@@ -347,7 +361,7 @@ const UsersListPage = () => {
             // full-screen route (SubDsaPayoutSetupPage) rather than
             // expanding inline, so it has room for its multi-column tables
             // on both desktop and mobile.
-            <div data-tour="users-results" style={{ flex: 1, overflowY: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: 10, padding: 12 }}>
+            <div data-tour="users-results" style={{ flex: 1, overflowY: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 12px 84px' }}>
               {filtered.map((u) => {
                 const [avatarBg, avatarClr] = avatarColors(u.name);
                 const pill = getRolePill(u.role?.name);
@@ -421,7 +435,7 @@ const UsersListPage = () => {
               })}
             </div>
           ) : isMobile ? (
-            <div data-tour="users-results" style={{ flex: 1, overflowY: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: 10, padding: 12 }}>
+            <div data-tour="users-results" style={{ flex: 1, overflowY: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 12px 84px' }}>
               {filtered.map((u) => {
                 const [avatarBg, avatarClr] = avatarColors(u.name);
                 const pill = getRolePill(u.role?.name);
@@ -430,80 +444,45 @@ const UsersListPage = () => {
                 return (
                   <div
                     key={u.id}
+                    role={isSuperAdmin ? undefined : 'button'}
+                    tabIndex={isSuperAdmin ? undefined : 0}
+                    onClick={isSuperAdmin ? undefined : () => navigate(`/users/${u.id}/edit`)}
+                    onKeyDown={isSuperAdmin ? undefined : (e) => { if (e.key === 'Enter') navigate(`/users/${u.id}/edit`); }}
                     style={{
-                      background: 'var(--bg-surface)', border: '1px solid var(--outline)',
-                      borderRadius: 0, padding: 14,
+                      background: 'var(--bg-surface)', border: '1px solid var(--outline)', borderRadius: 0, padding: '10px 12px',
+                      display: 'flex', alignItems: 'center', gap: 10, cursor: isSuperAdmin ? 'default' : 'pointer',
                     }}
                   >
-                    {/* Identity row: avatar + name on the left, status pill anchored right */}
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                        <div style={{
-                          width: 36, height: 36, borderRadius: 0, flexShrink: 0,
-                          background: avatarBg, color: avatarClr,
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          fontSize: 12, fontWeight: 800,
-                        }}>
-                          {getInitials(u.name)}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {u.name || '—'}
-                          </div>
-                          <span style={{
-                            display: 'inline-block', marginTop: 3,
-                            background: pill.bg, color: pill.color,
-                            padding: '2px 7px', borderRadius: 0, fontSize: 9, fontWeight: 800,
-                          }}>
-                            {getRoleLabel(u.role?.name)}
-                          </span>
-                        </div>
+                    <div style={{
+                      width: 36, height: 36, borderRadius: 0, flexShrink: 0, background: avatarBg, color: avatarClr,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800,
+                    }}>
+                      {getInitials(u.name)}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: 'var(--on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {u.name || '—'}
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, fontSize: 10, fontWeight: 700, color: isActive ? 'var(--success)' : 'var(--error)' }}>
+                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: isActive ? 'var(--success)' : 'var(--error)' }} />
+                          {isActive ? 'ACTIVE' : (u.status || 'INACTIVE')}
+                        </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-                        <div style={{ width: 7, height: 7, borderRadius: '50%', background: isActive ? 'var(--success)' : 'var(--error)' }} />
-                        <span style={{ fontSize: 11, fontWeight: 700, color: isActive ? 'var(--success)' : 'var(--error)', whiteSpace: 'nowrap' }}>
-                          {u.status || 'ACTIVE'}
+                      <div style={{ fontSize: 12, color: 'var(--on-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 1 }}>
+                        {[u.designation || 'Operations Executive', u.mobile].filter(Boolean).join(' · ')}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--on-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || '—'}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                        <span style={{ background: pill.bg, color: pill.color, padding: '1px 6px', borderRadius: 0, fontSize: 9, fontWeight: 800, flexShrink: 0 }}>
+                          {getRoleLabel(u.role?.name)}
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--on-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {u.last_login_at ? `Last login ${formatDateTime(u.last_login_at)}` : 'Last login today 09:15'}
                         </span>
                       </div>
                     </div>
-
-                    {/* Fields grid: everything a table column showed, laid out 2-up */}
-                    <div style={{
-                      display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10,
-                      marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--outline)',
-                    }}>
-                      <div>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>Designation</div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.designation || 'Operations Executive'}</div>
-                      </div>
-                      <div>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>Mobile</div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.mobile || '—'}</div>
-                      </div>
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>Email</div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email || '—'}</div>
-                      </div>
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>Last Login</div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--on-surface)' }}>{u.last_login_at ? formatDateTime(u.last_login_at) : 'Today 09:15'}</div>
-                      </div>
-                    </div>
-
-                    {/* Action */}
-                    {isSuperAdmin ? null : (
-                      <button
-                        onClick={() => navigate(`/users/${u.id}/edit`)}
-                        style={{
-                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                          width: '100%', marginTop: 12, padding: '8px 0',
-                          background: 'transparent', border: '1px solid var(--outline)', borderRadius: 0,
-                          fontSize: 12, fontWeight: 700, color: 'var(--on-surface)', cursor: 'pointer',
-                        }}
-                      >
-                        <Edit size={12} /> {u.status === 'INACTIVE' ? 'Reactivate' : 'Edit'}
-                      </button>
-                    )}
+                    {!isSuperAdmin && <ChevronRight size={16} style={{ flexShrink: 0, opacity: 0.5 }} />}
                   </div>
                 );
               })}

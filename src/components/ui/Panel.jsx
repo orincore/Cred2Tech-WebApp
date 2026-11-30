@@ -33,6 +33,7 @@ const Panel = ({
     >
       {title && (
         <div
+          className="c2t-panel-head"
           style={{
             padding: '18px 24px',
             borderBottom: '1px solid var(--border)',
@@ -54,7 +55,7 @@ const Panel = ({
           {headerRight && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>{headerRight}</div>}
         </div>
       )}
-      <div style={{ padding: bodyPadding, display: 'flex', flexDirection: 'column', flex: 1 }}>{children}</div>
+      <div className={bodyPadding > 0 ? 'c2t-panel-body' : undefined} style={{ padding: bodyPadding, display: 'flex', flexDirection: 'column', flex: 1 }}>{children}</div>
     </motion.div>
   );
 };

@@ -68,10 +68,14 @@ const DashboardPage = () => {
   const isDsaSide = DSA_SIDE_ROLES.includes(user?.role);
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--on-surface)', overflow: 'hidden' }}>
+    // Phones: the header, the controls and the content scroll together as ONE page. (Pinning the header on top of a
+    // separately scrolling body left a third of a small screen permanently taken up before any data appeared.)
+    <div style={isMobile
+      ? { height: '100%', overflowY: 'auto', background: 'var(--bg)', color: 'var(--on-surface)' }
+      : { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--on-surface)', overflow: 'hidden' }}>
       <div
         style={{
-          padding: isMobile ? '80px 16px 0' : '24px 24px 0',
+          padding: isMobile ? '68px 16px 0' : '24px 24px 0',
           background: 'var(--bg)',
           flexShrink: 0,
         }}
@@ -79,13 +83,16 @@ const DashboardPage = () => {
         <PageHeader
           title="Dashboard"
           subtitle={isSuperAdmin ? 'Platform-wide analytics and performance overview' : "Your organization's pipeline and performance overview"}
+          compact={isMobile}
         />
 
         {isDsaSide && <FreeUntilBanner />}
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: isMobile ? 8 : 10, marginBottom: isMobile ? 4 : 16 }}>
           <span style={{ fontSize: 11, color: 'var(--on-muted)' }}>
-            Last updated {lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · Auto-refreshes every 60s
+            {isMobile
+              ? `Updated ${lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
+              : `Last updated ${lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · Auto-refreshes every 60s`}
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <div data-tour="dashboard-period" style={{ display: 'flex', border: '1px solid var(--outline)', borderRadius: 0, overflow: 'hidden' }}>
@@ -130,7 +137,7 @@ const DashboardPage = () => {
         </div>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: isMobile ? '16px' : '24px' }}>
+      <div style={isMobile ? { padding: '12px 16px 24px' } : { flex: 1, overflowY: 'auto', padding: '24px' }}>
         {isSuperAdmin ? (
           <PlatformDashboardView period={period} refreshKey={refreshKey} isMobile={isMobile} isTablet={isTablet} />
         ) : isDsaSide ? (

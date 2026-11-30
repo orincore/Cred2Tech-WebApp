@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { HardDrive, User, Shield, ShieldCheck, LogOut, Check, Copy, Pencil, Lock, Trash2, Briefcase, Network, Clock, Ban, LayoutGrid, ChevronRight, Mail, Smartphone, Bell } from 'lucide-react';
+import { HardDrive, User, Shield, ShieldCheck, LogOut, Check, Copy, Pencil, Lock, Trash2, Briefcase, Network, Clock, Ban, LayoutGrid, ChevronRight, Mail, Smartphone, Bell, ChevronLeft } from 'lucide-react';
 import OsIcon from '../components/OsIcon';
 import toast from 'react-hot-toast';
 import { getMe } from '../api/authService';
@@ -272,7 +272,7 @@ const ProfilePage = () => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const { isMobile } = useResponsive();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeSection, setActiveSection] = useState('profile');
@@ -356,6 +356,16 @@ const ProfilePage = () => {
       setActiveSection(requestedSection);
     }
   }, [searchParams, sidebarItems]);
+
+  // Phones: a settings-style list, one section per screen. Which screen is shown lives in the URL (?tab=...), so the phone's Back
+  // button returns to the list and links like /profile?tab=password still open straight to that section.
+  const requestedTab = searchParams.get('tab') || searchParams.get('section');
+  const mobileDetail = isMobile && sidebarItems.some((item) => item.id === requestedTab);
+  const openedFromListRef = useRef(false);
+  const openSection = (id) => { openedFromListRef.current = true; setActiveSection(id); setSearchParams({ tab: id }); };
+  const closeSection = () => {
+    if (openedFromListRef.current) { openedFromListRef.current = false; navigate(-1); } else setSearchParams({}, { replace: true });
+  };
 
   useEffect(() => {
     const fetch = async () => {
@@ -755,12 +765,13 @@ const ProfilePage = () => {
         }} />
       </div>
 
-      <div style={{ position: 'relative', zIndex: 1, padding: isMobile ? '84px 16px 32px' : '32px 32px 40px', overflow: 'auto', flex: 1 }}>
+      <div style={{ position: 'relative', zIndex: 1, padding: isMobile ? '66px 16px 24px' : '32px 32px 40px', overflow: 'auto', flex: 1 }}>
         <motion.div
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}
           style={{ maxWidth: 1180 }}
         >
           {/* ─── Identity header ─── */}
+          {!isMobile && (
           <Shell isDark={isDark} style={{ marginBottom: isMobile ? 24 : 32 }}>
             <Core isDark={isDark} style={{
               padding: isMobile ? '22px 20px' : '28px 32px',
@@ -810,10 +821,85 @@ const ProfilePage = () => {
               </div>
             </Core>
           </Shell>
+          )}
 
+          {/* ─── Phones: profile header + settings list, or one section with a back arrow ─── */}
+          {isMobile && !mobileDetail && (
+            <div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '4px 0 22px' }}>
+                <div style={{ position: 'relative' }}>
+                  <div style={{
+                    width: 76, height: 76, background: `linear-gradient(145deg, var(--primary), ${isDark ? '#8b5cf6' : '#6366F1'})`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    boxShadow: isDark ? '0 10px 26px rgba(99,102,241,0.35)' : '0 10px 26px rgb(var(--indigo-600, 79 70 229) / 0.22)',
+                  }}>
+                    <span style={{ fontSize: 26, fontWeight: 700, color: '#fff' }}>{initials(u.name)}</span>
+                  </div>
+                  <div style={{ position: 'absolute', bottom: -3, right: -3, width: 16, height: 16, background: isActive ? 'var(--success)' : 'var(--error)', border: '3px solid var(--bg)' }} />
+                </div>
+                <h1 style={{ fontSize: 19, fontWeight: 700, color: 'var(--on-surface)', margin: '16px 0 8px' }}>{u.name || 'Your Account'}</h1>
+                {roleName && (
+                  <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--primary)', background: isDark ? 'rgba(99,102,241,0.18)' : 'rgb(var(--indigo-600, 79 70 229) / 0.1)', padding: '4px 10px' }}>
+                    {roleLabel(roleName)}
+                  </span>
+                )}
+                {u.email && <p style={{ fontSize: 13, color: 'var(--on-muted)', opacity: 0.8, margin: '12px 0 0' }}>{u.email}</p>}
+                {u.tenant?.name && <p style={{ fontSize: 12, color: 'var(--on-muted)', opacity: 0.65, margin: '3px 0 0' }}>{u.tenant.name}</p>}
+              </div>
+
+              <div style={{ background: 'var(--surface)', border: '1px solid var(--outline)' }}>
+                {sidebarItems.map((item, idx) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => openSection(item.id)}
+                      style={{
+                        width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', textAlign: 'left',
+                        background: 'transparent', border: 'none', borderTop: idx === 0 ? 'none' : '1px solid var(--outline)',
+                        color: 'var(--on-surface)', cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{ width: 38, height: 38, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: isDark ? 'rgba(255,255,255,0.06)' : 'rgb(var(--indigo-600, 79 70 229) / 0.08)' }}>
+                        <Icon size={18} strokeWidth={1.75} color="var(--primary)" />
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 600 }}>{item.label}</div>
+                        <div style={{ fontSize: 12, color: 'var(--on-muted)', opacity: 0.7, marginTop: 2 }}>{item.subtitle}</div>
+                      </div>
+                      <ChevronRight size={18} strokeWidth={1.75} style={{ flexShrink: 0, opacity: 0.4 }} />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(true)}
+                style={{
+                  width: '100%', marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '14px 16px',
+                  background: 'var(--surface)', border: '1px solid var(--outline)', color: 'var(--error)', fontSize: 15, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                <LogOut size={18} strokeWidth={1.75} /> Log out
+              </button>
+            </div>
+          )}
+          {isMobile && mobileDetail && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, margin: '0 0 16px -8px' }}>
+              <button type="button" onClick={closeSection} aria-label="Back to profile" style={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', color: 'var(--on-surface)', cursor: 'pointer' }}>
+                <ChevronLeft size={24} strokeWidth={1.9} />
+              </button>
+              <h1 style={{ fontSize: 18, fontWeight: 700, color: 'var(--on-surface)', margin: 0 }}>{(sidebarItems.find((item) => item.id === requestedTab) || {}).label}</h1>
+            </div>
+          )}
+
+          {(!isMobile || mobileDetail) && (
           <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 20 : 36 }}>
 
             {/* ─── Left Sidebar ─── */}
+            {!isMobile && (
             <div style={{ width: isMobile ? '100%' : 264, flexShrink: 0 }}>
               <Shell isDark={isDark} style={{ padding: isMobile ? 6 : 8 }}>
                 <div style={{ display: 'flex', flexDirection: isMobile ? 'row' : 'column', gap: 4, overflowX: isMobile ? 'auto' : 'visible' }}>
@@ -863,9 +949,10 @@ const ProfilePage = () => {
                 </div>
               </Shell>
             </div>
+            )}
 
             {/* ─── Right Content ─── */}
-            <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="c2t-profile-content" style={{ flex: 1, minWidth: 0 }}>
               <SectionEnter sectionKey={activeSection}>
               {activeSection === 'profile' ? (
                 <>
@@ -935,6 +1022,7 @@ const ProfilePage = () => {
                           >
                             {saving ? 'Saving...' : 'Update'}
                           </TravelingBorderButton>
+                          {!isMobile && (
                           <TravelingBorderButton
                             onClick={() => setShowLogoutConfirm(true)}
                             size="sm"
@@ -946,6 +1034,7 @@ const ProfilePage = () => {
                               Logout
                             </div>
                           </TravelingBorderButton>
+                          )}
                         </div>
                       </>
                     ) : (
@@ -981,6 +1070,7 @@ const ProfilePage = () => {
                           ) : (
                             <p style={{ fontSize: 13, color: 'var(--on-muted)', opacity: 0.75, margin: 0 }}>Contact your administrator to update your account information.</p>
                           )}
+                          {!isMobile && (
                           <TravelingBorderButton
                             onClick={() => setShowLogoutConfirm(true)}
                             size="sm"
@@ -992,6 +1082,7 @@ const ProfilePage = () => {
                               Logout
                             </div>
                           </TravelingBorderButton>
+                          )}
                         </div>
                       </>
                     )}
@@ -1485,6 +1576,7 @@ const ProfilePage = () => {
               </SectionEnter>
             </div>
           </div>
+          )}
         </motion.div>
       </div>
 

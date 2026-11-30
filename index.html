@@ -5,6 +5,24 @@
     <link rel="icon" type="image/png" href="/logos/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Cred2Tech - Sourcing Partner & MSME Platform" />
+    <!-- Phones in portrait get a slightly WIDER layout (screen width / PHONE_SCALE) that the browser then scales down to fit, so
+         everything (text, cards, spacing, icons) is uniformly smaller and more fits on screen. Nothing changes on desktop, tablets
+         or phones turned sideways. Pinch-zoom stays available. Change the one number below to make it larger or smaller. -->
+    <script>
+      (function () {
+        var PHONE_SCALE = 0.93; // 1 = normal size; smaller = everything smaller
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (!meta || !window.matchMedia) return;
+        var mq = window.matchMedia('(orientation: portrait)');
+        function apply() {
+          var shortSide = Math.min(screen.width || 0, screen.height || 0);
+          // No initial-scale on purpose: the browser fits the wider layout to the screen width by itself.
+          meta.setAttribute('content', mq.matches && shortSide > 0 && shortSide <= 500 ? 'width=' + Math.ceil(shortSide / PHONE_SCALE) : 'width=device-width, initial-scale=1.0');
+        }
+        apply();
+        if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);
+      })();
+    </script>
     <title>Cred2Tech | Login</title>
 
     <!-- PWA: installable app. Everything in this block that carries the Cred2Tech name or logo is marked data-c2t-brand;
