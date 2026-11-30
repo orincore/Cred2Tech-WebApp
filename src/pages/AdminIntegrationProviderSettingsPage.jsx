@@ -36,7 +36,7 @@ const PROVIDER_DESCRIPTIONS = {
   'BUREAU:SIGNZY': 'Returns the bureau’s own CIBIL PDF report.',
   'BUREAU:BEFISC': 'Returns a single-use web link to the report, not a PDF.',
   'PAN:BEFISC': 'PAN All-in-One. One call returns name, date of birth, gender, pincode, the masked phone number and GSTINs, so the wizard asks for nothing extra.',
-  'PAN:SIGNZY': 'PAN Simple (name, date of birth) plus PAN to IntelliBiz (GSTINs). Returns no gender, pincode or phone number: the wizards ask the user for gender and pincode, and the consent phone-number check is skipped.',
+  'PAN:SIGNZY': 'PAN to IntelliBiz (GSTINs and the GST address pincode) plus PAN Simple (name, date of birth; the only source for a PAN with no GST). Never returns gender or a phone number, and a pincode only for a GST-registered PAN: the wizards ask the user for what is missing, and the consent phone-number check is skipped.',
   SIGNZY: 'Default vendor for this data type.',
   SCOREME: 'Secondary vendor — same interface, used when the default fails.',
 };
