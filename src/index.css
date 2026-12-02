@@ -1097,7 +1097,9 @@ tbody td {
   html .wizard-page [style*="flex-wrap: wrap"] > .form-control:is(button, select) { flex: 1 1 140px; }
 
   /* Stage-to-stage: the new stage slides up softly instead of snapping in */
-  html .wizard-page > div > div:last-child > * { animation: c2t-step-in .22s ease-out both; }
+  /* fill-mode "backwards", not "both": holding the end frame keeps a transform on the stage, and a transformed ancestor makes
+     position:fixed popups (send proposal, etc.) centre on the page instead of on the screen. */
+  html .wizard-page > div > div:last-child > * { animation: c2t-step-in .22s ease-out backwards; }
   @keyframes c2t-step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
   /* Tables / wide data (GST, bank, bureau, ESR) scroll sideways inside their own card, never the whole page */
