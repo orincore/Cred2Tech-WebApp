@@ -431,7 +431,7 @@ const BankStatementUpload = ({ caseId, customerId, applicantId, applicantType, a
                 <StorageFullNotice gate={storageGate} service="bank statement analysis" style={{ margin: isMobile ? '12px 16px 0' : '16px 24px 0' }} />
             )}
             {/* Summary Row */}
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(200px, 1fr) minmax(200px, 2fr) auto', gap: isMobile ? 10 : 16, alignItems: 'center', padding: isMobile ? '14px 16px' : '16px 24px', backgroundColor: 'var(--bg-base)' }}>
+            <div className="bank-summary" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(200px, 1fr) minmax(200px, 2fr) auto', gap: isMobile ? 10 : 16, alignItems: 'center', padding: isMobile ? '14px 16px' : '16px 24px', backgroundColor: 'var(--bg-base)' }}>
                 {/* Left: Name and Type */}
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>{applicantName}</span>
