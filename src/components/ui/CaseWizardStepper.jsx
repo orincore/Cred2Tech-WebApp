@@ -70,19 +70,51 @@ export default function CaseWizardStepper({ currentStep, caseId, proposalId, con
   const current = steps.find(s => s.step === currentStep);
 
   return (
-    <div className="case-stepper card" style={{ padding: isMobile ? '10px 12px 12px' : '20px 24px', marginBottom: isMobile ? 12 : 24 }}>
+    <div className="case-stepper card" style={{ padding: isMobile ? '10px 14px 12px' : '20px 24px', marginBottom: isMobile ? 12 : 24 }}>
       <style>{`
         .case-stepper .hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
         .case-stepper .hide-scrollbar::-webkit-scrollbar { display: none; }
       `}</style>
 
       {isMobile && current && (
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)', marginBottom: 8 }}>
-          Step {currentStep} of {steps.length} — {current.label}
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 2 }}>
+          <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{current.label}</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>Step {currentStep} of {steps.length}</span>
         </div>
       )}
 
-      <div className="hide-scrollbar" style={{ display: 'flex', alignItems: isMobile ? 'center' : 'flex-start', overflowX: isMobile ? 'hidden' : 'auto' }}>
+      {/* Phones: a slim 7-segment progress bar (finished + current in the brand colour). Each segment is still a tap target for any unlocked step. */}
+      {isMobile && (
+        <div className="case-stepper-bar" style={{ display: 'flex', gap: 5 }}>
+          {steps.map((s) => {
+            const isActive = currentStep === s.step;
+            const isDone = s.step < currentStep;
+            const isReachable = !isActive && isStepUnlocked(s.step);
+            return (
+              <button
+                key={s.step}
+                type="button"
+                onClick={() => goToStep(s)}
+                disabled={!isReachable}
+                aria-label={`Step ${s.step}: ${s.label}`}
+                aria-current={isActive ? 'step' : undefined}
+                style={{
+                  flex: 1, height: 26, padding: 0, border: 0, background: 'transparent', minHeight: 0,
+                  display: 'flex', alignItems: 'center', cursor: isReachable ? 'pointer' : 'default',
+                }}
+              >
+                <span style={{
+                  display: 'block', width: '100%', height: 5,
+                  background: isActive || isDone ? 'var(--primary)' : 'var(--border)',
+                  opacity: isActive || isDone ? 1 : 0.9,
+                }} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {!isMobile && <div className="hide-scrollbar" style={{ display: 'flex', alignItems: 'flex-start', overflowX: 'auto' }}>
         {steps.map((s, idx) => {
           const isActive = currentStep === s.step;
           const isCompleted = s.step < currentStep;
@@ -156,7 +188,7 @@ export default function CaseWizardStepper({ currentStep, caseId, proposalId, con
             </React.Fragment>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }

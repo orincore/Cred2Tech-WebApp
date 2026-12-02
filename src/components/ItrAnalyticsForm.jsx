@@ -328,14 +328,14 @@ const ItrAnalyticsForm = ({
     }
 
     return (
-        <div style={{
+        <div className="itr-card" style={{
             backgroundColor: 'var(--bg-base)',
             border: `1px solid ${status === 'COMPLETED' ? 'var(--success)' : status === 'FAILED' ? 'var(--error)' : (status === 'PROCESSING' || isAuthLinkPending) ? 'var(--warning)' : 'var(--border)'}`,
             borderRadius: 0,
             overflow: 'hidden'
         }}>
             {/* Summary Row */}
-            <div style={{
+            <div className="itr-summary" style={{
                 display: 'grid',
                 gridTemplateColumns: isMobile ? '1fr' : 'minmax(180px, 1fr) minmax(200px, 2fr) auto',
                 gap: isMobile ? 10 : 16,
@@ -460,7 +460,7 @@ const ItrAnalyticsForm = ({
                             </button>
                         </div>
                     ) : (
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <div className="itr-link-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                             {/* No "Fetch ITR" button to press first: the credentials form below is open from the start, like the GST form. */}
                             {/* DSA-only: email the customer a link to enter their own
                                 PAN/password instead — never available in MSME self-service
@@ -513,7 +513,7 @@ const ItrAnalyticsForm = ({
                 Resend Auth Link action is on screen (never in MSME self-service
                 mode, which never shows the auth-link path at all). */}
             {!isMsme && status !== 'PROCESSING' && status !== 'COMPLETED' && (
-                <div style={{ padding: isMobile ? '0 16px 14px' : '0 24px 16px' }}>
+                <div className="itr-contact" style={{ padding: isMobile ? '0 16px 14px' : '0 24px 16px' }}>
                     <button
                         type="button"
                         onClick={() => setUseOtherContact((s) => !s)}
@@ -580,7 +580,7 @@ const ItrAnalyticsForm = ({
                 completed state's only action (Excel download) already lives in the
                 summary row above; no separate "Analytics Summary" panel needed. */}
             {showCredentialForm && (
-                <div style={{ padding: 24, backgroundColor: 'var(--bg-elevated)', borderTop: '1px solid var(--border)' }}>
+                <div className="itr-form" style={{ padding: 24, backgroundColor: 'var(--bg-elevated)', borderTop: '1px solid var(--border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                         
                     </div>
