@@ -897,6 +897,15 @@ tbody td {
   /* Title row: smaller, tighter, wallet/bell chips sit on one line under it */
   html .wizard-page > div > div:first-child { margin: 0 14px 10px !important; gap: 6px 10px !important; }
   html .wizard-page > div > div:first-child h1 { font-size: 19px !important; line-height: 1.25; }
+  /* Title on its own line; under it ONE tidy row: credits (takes the free width) · saved status · bell (right edge, 40px target) */
+  html .wizard-page > div > div:first-child > div:first-child { flex: 1 1 100%; }
+  html .wizard-page > div > div:first-child > div:last-child { flex: 1 1 100%; flex-wrap: nowrap !important; gap: 10px !important; align-items: center; min-width: 0; }
+  html .wizard-page > div > div:first-child > div:last-child > [title^="Remaining wallet"] {
+    order: 1; flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 12px !important; border-radius: 0 !important; justify-content: flex-start; white-space: nowrap; font-size: 14px !important;
+  }
+  html .wizard-page > div > div:first-child > div:last-child > [style*="color: var(--success)"] { order: 2; flex: 0 0 auto; white-space: nowrap; font-size: 13px; gap: 4px !important; }
+  html .wizard-page > div > div:first-child > div:last-child > :not([title^="Remaining wallet"]):not([style*="color: var(--success)"]) { order: 3; flex: 0 0 auto; margin-left: auto; }
+  html .wizard-page > div > div:first-child > div:last-child > :not([title^="Remaining wallet"]):not([style*="color: var(--success)"]) button { min-width: 40px; min-height: 40px; }
 
   /* Cards: edge to edge, flat, no stacked borders/shadows; consecutive sections separated by a small gap only */
   html .wizard-page .card { border-left: 0 !important; border-right: 0 !important; box-shadow: none !important; margin-left: 0; margin-right: 0; }
