@@ -1448,7 +1448,8 @@ export default function ProposalPage({ caseId, proposalId, onBack, isMsme = fals
           background: var(--primary); color: #fff; padding-right: 11px;
         }
         @media (max-width: 640px) {
-          .pp-side-nav button { padding: 10px 6px; font-size: 10px; }
+          /* Phones: no right-edge section rail (it covers the content); the page just scrolls. */
+          .pp-side-nav { display: none !important; }
         }
       `}</style>
 

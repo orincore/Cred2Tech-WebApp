@@ -1374,11 +1374,11 @@ export default function EsrPage({ caseId, onOpenProposal, isMsme = false, isSala
           // into the identity row, so the card needs them here too.
           const lenderProposals = proposals.filter(p => String(p.lender_id) === String(lender.lender_id));
           return (
-            <motion.div key={lender.lender_id}
+            <motion.div key={lender.lender_id} className="lender-card"
               initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: i * 0.02 }}
               style={{ border: isRequestedLender(lender) ? '2px solid var(--primary)' : '1px solid var(--border)', background: 'var(--bg-surface)', borderRadius: 0, marginBottom: 12 }}
             >
-              <div style={{ padding: '12px 16px', opacity: eligible ? 1 : 0.75 }}>
+              <div className="lender-card-main" style={{ padding: '12px 16px', opacity: eligible ? 1 : 0.75 }}>
                 {/* Identity row: icon + name/product on the left, status badge anchored right */}
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
@@ -1421,7 +1421,7 @@ export default function EsrPage({ caseId, onOpenProposal, isMsme = false, isSala
                 {/* Stats + actions row: stats hug the left, actions form their own
                     right-anchored group behind a hairline divider — so the button
                     cluster never wraps into the middle of the metric tiles. */}
-                <div style={{
+                <div className="lender-card-stats" style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   gap: 16, flexWrap: 'wrap', marginTop: 10, paddingLeft: 26
                 }}>
@@ -1486,7 +1486,7 @@ export default function EsrPage({ caseId, onOpenProposal, isMsme = false, isSala
                   </div>
                 </div>
               </div>
-              <div style={{ padding: '0 16px 8px 42px' }}>
+              <div className="lender-card-calc" style={{ padding: '0 16px 8px 42px' }}>
                 {lender.engine_result ? <RulebookWorkings lender={lender.engine_result} />
                   : <CalcBreakdownPanel evaluations={lender.scheme_evaluations} />}
               </div>
