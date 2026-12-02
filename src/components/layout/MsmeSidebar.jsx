@@ -7,6 +7,7 @@ import { MSME_NAV_ITEMS } from '../../constants/navItems';
 import { getInitials } from '../../utils/helpers';
 import Logo from '../Logo';
 import FeedbackModal from '../feedback/FeedbackModal';
+import InstallAppButton from '../InstallAppButton';
 
 // `user` and `onLogout` come in as props (not from MsmeAuthContext) so this
 // same sidebar can render inside AppLayout on the shared /cases/* journey
@@ -157,6 +158,9 @@ const MsmeSidebar = ({ isOpen, isMobile, showMobile, onClose, user, onLogout, hi
           );
         })}
       </nav>
+
+      {/* Phones only (the button renders nothing on wide screens or inside the installed app) */}
+      <InstallAppButton variant="nav" onAction={handleLinkClick} />
 
       {/* User section */}
       <div style={{

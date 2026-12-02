@@ -17,6 +17,7 @@ import EligibilityMeterArt from '../../components/EligibilityMeterArt';
 const formatMobileDisplay = (digits) => (digits.length > 5 ? `${digits.slice(0, 5)} ${digits.slice(5)}` : digits);
 
 import { IS_DEV_BUILD } from '../../utils/devBuild';
+import InstallAppButton from '../../components/InstallAppButton';
 const stepVariants = {
   enter: (dir) => ({ opacity: 0, x: dir > 0 ? 48 : -48 }),
   center: { opacity: 1, x: 0 },
@@ -328,6 +329,7 @@ const MsmeLoginPage = () => {
               <span className="material-symbols-outlined text-[16px]">badge</span>
               Sourcing Partner? Login here
             </button>
+            <InstallAppButton />
           </div>
         </div>
       </div>

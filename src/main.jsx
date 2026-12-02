@@ -47,3 +47,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </ErrorBoundary>
   </React.StrictMode>,
 )
+
+// Installed-app launch splash (index.html): only exists in a standalone window, a no-op everywhere else. It waits
+// out its own minimum animation time and any route chunk still downloading before fading away.
+requestAnimationFrame(() => { if (typeof window.__c2tSplashHide === 'function') window.__c2tSplashHide(); })

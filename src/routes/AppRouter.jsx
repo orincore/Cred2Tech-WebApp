@@ -88,7 +88,8 @@ const MsmePaymentGate = lazy(() => import('../components/MsmePaymentGate'));
 // flashing in sequence (this one, ProtectedRoute's, then the real page's)
 // read as broken, not as "loading" — this is the one of those three that
 // carries no useful shape of its own to preserve, so it's the one dropped.
-const PageLoader = () => <div style={{ minHeight: '100dvh', background: 'var(--bg-base, var(--bg))' }} />;
+// data-c2t-loading: the installed-app splash (index.html) stays up until no route loader is on screen.
+const PageLoader = () => <div data-c2t-loading="" style={{ minHeight: '100dvh', background: 'var(--bg-base, var(--bg))' }} />;
 
 // Mounted at /SUNBY/:token and /c/:token — the DLT-registered SMS link shape
 // is domain/senderId/<opaque-token> with no further path segments (see

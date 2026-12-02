@@ -8,6 +8,7 @@ import TravelingBorderButton from '../components/TravelingBorderButton';
 import PartnerBadgeArt from '../components/PartnerBadgeArt';
 import { viewTransitionNavigate } from '../lib/viewTransitionNavigate';
 import { countries } from '../lib/countries';
+import InstallAppButton from '../components/InstallAppButton';
 
 const initialForm = {
   pan_number: '',
@@ -1195,7 +1196,10 @@ const DSARegisterPage = () => {
           {/* Mobile / tablet header */}
           <div className="flex lg:hidden items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800">
             <Logo size="large" />
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <InstallAppButton variant="chip" />
+              <ThemeToggle />
+            </div>
           </div>
 
           {/* Desktop Theme Toggle, same top-8 right-8 position as the login page */}
