@@ -11,6 +11,7 @@ import { formatDateTime } from '../utils/helpers';
 import { useTheme } from '../context/ThemeContext';
 
 import CustomSelect from '../components/CustomSelect';
+import { saveBlob } from '../utils/saveFile';
 // Responsive hook
 const useResponsive = () => {
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
@@ -49,14 +50,7 @@ function downloadBlobResponse(response, fallbackName) {
   const disposition = response.headers?.['content-disposition'] || '';
   const fileName = disposition.match(/filename="?([^";]+)"?/i)?.[1] || fallbackName;
   const blob = new Blob([response.data], { type: response.headers?.['content-type'] || 'application/octet-stream' });
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
+  return saveBlob(blob, fileName);
 }
 
 // Only real filter values are ever sent, so an empty/unselected field (e.g.

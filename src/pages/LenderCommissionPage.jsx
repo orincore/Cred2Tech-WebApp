@@ -7,6 +7,7 @@ import {
 import PageHeader from '../components/ui/PageHeader';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import EmptyState from '../components/ui/EmptyState';
+import { saveBlob } from '../utils/saveFile';
 
 import CustomSelect from '../components/CustomSelect';
 const formatCurrency = (amount) => {
@@ -427,14 +428,8 @@ function ExportPayoutsModal({ onClose, availableMonths, availableLenders }) {
         blob = await exportLenderCommissionPdf(exportFilters);
       }
       
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `Sourcing_Partner_Payouts.${type === 'excel' ? 'xlsx' : 'pdf'}`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode.removeChild(link);
-      
+      await saveBlob(blob, `Sourcing_Partner_Payouts.${type === 'excel' ? 'xlsx' : 'pdf'}`);
+
       onClose();
     } catch (e) {
       toast.error(`Failed to export ${type.toUpperCase()}`);

@@ -6,6 +6,7 @@
  * and clicks it — this correctly sends the Authorization header, unlike plain <a href>.
  */
 import api from './axiosInstance';
+import { saveBlob, openViewer, fileNameFromDisposition } from '../utils/saveFile';
 
 /**
  * List stored documents for a case or customer (optionally scoped to one
@@ -30,14 +31,8 @@ export async function downloadDocument(documentId, fileName) {
         responseType: 'blob',
     });
     const blob = new Blob([response.data], { type: response.headers['content-type'] });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName || `document_${documentId}`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
+    // Saved for real on every phone (Downloads on Android, "Save to Files" share sheet on iPhone), not just shown in the app.
+    await saveBlob(blob, fileName || fileNameFromDisposition(response.headers['content-disposition'], `document_${documentId}`));
 }
 
 /**
@@ -45,14 +40,19 @@ export async function downloadDocument(documentId, fileName) {
  * @param {number} documentId
  */
 export async function viewDocument(documentId) {
-    const response = await api.get(`/documents/${documentId}/view`, {
-        responseType: 'blob',
-    });
-    const blob = new Blob([response.data], { type: response.headers['content-type'] });
-    const url = window.URL.createObjectURL(blob);
-    window.open(url, '_blank');
-    // Revoke after delay to allow tab to load
-    setTimeout(() => window.URL.revokeObjectURL(url), 30000);
+    // The viewer tab is opened straight away (inside the tap) and filled once the file arrives: a tab opened after the
+    // download is blocked on iPhone and opens a dead page in the installed app.
+    const viewer = openViewer();
+    try {
+        const response = await api.get(`/documents/${documentId}/view`, {
+            responseType: 'blob',
+        });
+        const blob = new Blob([response.data], { type: response.headers['content-type'] });
+        viewer.show(blob, fileNameFromDisposition(response.headers['content-disposition'], `document_${documentId}`));
+    } catch (err) {
+        viewer.fail();
+        throw err;
+    }
 }
 
 /**

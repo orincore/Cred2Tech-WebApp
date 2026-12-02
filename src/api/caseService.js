@@ -1,4 +1,5 @@
 import axiosInstance from './axiosInstance';
+import { saveBlob } from '../utils/saveFile';
 
 export const caseService = {
   getAllCases: async () => {
@@ -271,14 +272,7 @@ export const caseService = {
     const blob = new Blob([response.data], {
       type: response.headers?.['content-type'] || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', fileName);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
+    await saveBlob(blob, fileName);
   },
 
   downloadBulkUploadTemplate: async () => {
@@ -288,14 +282,7 @@ export const caseService = {
     const blob = new Blob([response.data], {
       type: response.headers?.['content-type'] || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'Cred2Tech_Case_Bulk_Upload_Template.xlsx');
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
+    await saveBlob(blob, 'Cred2Tech_Case_Bulk_Upload_Template.xlsx');
   },
 
   uploadBulkCases: async (file, options = {}) => {

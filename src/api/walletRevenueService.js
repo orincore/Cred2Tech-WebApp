@@ -1,4 +1,5 @@
 import axiosInstance from './axiosInstance';
+import { saveBlob } from '../utils/saveFile';
 
 // Same rule as adminTransactionsService: only real params are sent, so an
 // empty field never turns into an accidental `?month=` filter.
@@ -14,14 +15,7 @@ const downloadBlob = (response, fallbackName) => {
   const disposition = response.headers?.['content-disposition'] || '';
   const fileName = disposition.match(/filename="?([^";]+)"?/i)?.[1] || fallbackName;
   const blob = new Blob([response.data], { type: response.headers?.['content-type'] || 'application/octet-stream' });
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', fileName);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
+  return saveBlob(blob, fileName);
 };
 
 export const walletRevenueService = {

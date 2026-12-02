@@ -11,6 +11,7 @@ import LoadingSpinner from '../ui/LoadingSpinner';
 import ConfirmModal from '../ui/ConfirmModal';
 import StorageMeter from './StorageMeter';
 import { notifyStorageChanged } from '../../hooks/useStorageGate';
+import { saveBlob } from '../../utils/saveFile';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const LIVE = ['ACTIVE', 'PENDING', 'HALTED'];
@@ -165,10 +166,7 @@ const StorageCard = () => {
     setDownloadingId(inv.id);
     try {
       const res = await api.get(`/virtual-workspace/subscription/invoices/${inv.id}/download`, { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-      const a = document.createElement('a');
-      a.href = url; a.setAttribute('download', `${inv.invoice_number.replace(/\//g, '-')}.pdf`);
-      document.body.appendChild(a); a.click(); a.remove(); window.URL.revokeObjectURL(url);
+      await saveBlob(new Blob([res.data], { type: 'application/pdf' }), `${inv.invoice_number.replace(/\//g, '-')}.pdf`);
     } catch { toast.error('Could not download the invoice'); } finally { setDownloadingId(null); }
   };
 

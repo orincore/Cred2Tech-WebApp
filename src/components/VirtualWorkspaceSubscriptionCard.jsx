@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../api/axiosInstance';
 import { loadRazorpay, createRazorpayCheckout } from '../utils/razorpay';
 import { getErrorMessage, formatDateTime } from '../utils/helpers';
+import { saveBlob } from '../utils/saveFile';
 
 const STATUS_LABEL = {
   CREATED: 'Awaiting first payment',
@@ -269,14 +270,7 @@ const VirtualWorkspaceSubscriptionCard = () => {
     setDownloadingInvoiceId(inv.id);
     try {
       const res = await api.get(`/virtual-workspace/subscription/invoices/${inv.id}/download`, { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${inv.invoice_number.replace(/\//g, '-')}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      await saveBlob(new Blob([res.data], { type: 'application/pdf' }), `${inv.invoice_number.replace(/\//g, '-')}.pdf`);
     } catch {
       toast.error('Could not download the invoice');
     } finally {

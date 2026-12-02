@@ -87,6 +87,11 @@ const AddSalariedCustomerWizardPage = () => {
   // without affecting the overall wizard step count — the stepper still only
   // ever sees currentStep === 1 for both, matching AddCustomerWizardPage.
   const [step1SubPage, setStep1SubPage] = useState('business');
+  // A new step (or Step 1's Co-Applicants page) opens from the top, not at the bottom where the Next button was.
+  useEffect(() => {
+    const scroller = document.querySelector('.wizard-page');
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'auto' });
+  }, [currentStep, step1SubPage]);
   const [caseId, setCaseId] = useState(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 

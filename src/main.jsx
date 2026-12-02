@@ -4,6 +4,10 @@ import App from './App.jsx'
 import './index.css'
 import { ThemeProvider } from './context/ThemeContext'
 import ErrorBoundary from './components/ErrorBoundary'
+import { initNativeFeel } from './utils/nativeFeel'
+
+// Touch devices: no page zoom, typing behaviour, native touches (see utils/nativeFeel.js). No-op on a desktop mouse.
+initNativeFeel()
 
 // A successful mount means this tab is running the current build — clear
 // ErrorBoundary's one-shot reload guard so a chunk-load failure from a

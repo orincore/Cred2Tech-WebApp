@@ -2,6 +2,7 @@
 // API service for the MIS Reports module (DSA Admin only).
 
 import api from './axiosInstance';
+import { saveBlob } from '../utils/saveFile';
 
 export const listMisReports = () =>
   api.get('/mis/reports').then(r => r.data);
@@ -19,12 +20,5 @@ export const exportMisReport = async (reportId, params = {}) => {
   const disposition = response.headers['content-disposition'] || '';
   const match = disposition.match(/filename=([^;]+)/);
   const filename = match ? match[1].trim() : `${reportId}.xlsx`;
-  const url = window.URL.createObjectURL(new Blob([response.data]));
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', filename);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
+  await saveBlob(new Blob([response.data]), filename.replace(/^"|"$/g, ''));
 };

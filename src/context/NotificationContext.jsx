@@ -93,6 +93,11 @@ export function NotificationProvider({ children }) {
       setPushPrompt(null);
       return undefined;
     }
+    // The "Stay updated with browser alerts" pop-up no longer opens by itself: it covered the screen on every login (worst on
+    // phones, in the middle of a case). Browser notifications are still switched on or off from Profile, never behind the
+    // user's back. Flip this to true to bring the automatic pop-up back.
+    const AUTO_PUSH_PROMPT = false;
+    if (!AUTO_PUSH_PROMPT) return undefined;
     if (!isPushSupported()) return undefined;
 
     let cancelled = false;

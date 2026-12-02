@@ -1,4 +1,5 @@
 import api from './axiosInstance';
+import { saveBlob } from '../utils/saveFile';
 
 export const ticketService = {
   // Submitter (MSME + DSA/staff)
@@ -28,14 +29,7 @@ export const ticketService = {
   },
   downloadAttachment: async (ticketId, attachmentId, fileName) => {
     const res = await api.get(`/tickets/${ticketId}/attachments/${attachmentId}`, { responseType: 'blob' });
-    const url = window.URL.createObjectURL(new Blob([res.data]));
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', fileName || 'attachment');
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
+    await saveBlob(new Blob([res.data], { type: res.headers?.['content-type'] || undefined }), fileName || 'attachment');
   },
   // For inline <img> thumbnails — the plain attachmentUrl() above can't be
   // used directly in an <img src> since the download route needs the Bearer

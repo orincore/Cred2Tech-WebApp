@@ -3,21 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logos/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The page itself never zooms (native-app feel): no pinch, no double-tap zoom, no zoom when a field is focused. Fixed scale,
+         edge-to-edge (viewport-fit=cover; the app keeps clear of notches with env(safe-area-inset-*)), and the layout resizes
+         above the on-screen keyboard instead of being pushed up. Things that really need zoom (e.g. the org chart) zoom their own content. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="Cred2Tech - Sourcing Partner & MSME Platform" />
+    <!-- iOS must not turn digits (PAN, case ids, amounts) into phone-number links. -->
+    <meta name="format-detection" content="telephone=no, date=no, email=no, address=no" />
     <!-- Phones in portrait get a slightly WIDER layout (screen width / PHONE_SCALE) that the browser then scales down to fit, so
          everything (text, cards, spacing, icons) is uniformly smaller and more fits on screen. Nothing changes on desktop, tablets
-         or phones turned sideways. Pinch-zoom stays available. Change the one number below to make it larger or smaller. -->
+         or phones turned sideways. The scale is locked (see above). Change the one number below to make it larger or smaller. -->
     <script>
       (function () {
         var PHONE_SCALE = 0.93; // 1 = normal size; smaller = everything smaller
+        var LOCK = 'maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content';
         var meta = document.querySelector('meta[name="viewport"]');
         if (!meta || !window.matchMedia) return;
         var mq = window.matchMedia('(orientation: portrait)');
         function apply() {
           var shortSide = Math.min(screen.width || 0, screen.height || 0);
-          // No initial-scale on purpose: the browser fits the wider layout to the screen width by itself.
-          meta.setAttribute('content', mq.matches && shortSide > 0 && shortSide <= 500 ? 'width=' + Math.ceil(shortSide / PHONE_SCALE) : 'width=device-width, initial-scale=1.0');
+          // No initial-scale on the wide layout on purpose: the browser fits it to the screen width by itself.
+          meta.setAttribute('content', mq.matches && shortSide > 0 && shortSide <= 500
+            ? 'width=' + Math.ceil(shortSide / PHONE_SCALE) + ', ' + LOCK
+            : 'width=device-width, initial-scale=1, minimum-scale=1, ' + LOCK);
         }
         apply();
         if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply);

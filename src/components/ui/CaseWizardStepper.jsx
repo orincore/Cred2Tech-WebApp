@@ -70,19 +70,19 @@ export default function CaseWizardStepper({ currentStep, caseId, proposalId, con
   const current = steps.find(s => s.step === currentStep);
 
   return (
-    <div className="case-stepper card" style={{ padding: isMobile ? '14px 12px' : '20px 24px', marginBottom: 24 }}>
+    <div className="case-stepper card" style={{ padding: isMobile ? '10px 12px 12px' : '20px 24px', marginBottom: isMobile ? 12 : 24 }}>
       <style>{`
         .case-stepper .hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
         .case-stepper .hide-scrollbar::-webkit-scrollbar { display: none; }
       `}</style>
 
       {isMobile && current && (
-        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)', marginBottom: 10 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)', marginBottom: 8 }}>
           Step {currentStep} of {steps.length} — {current.label}
         </div>
       )}
 
-      <div className="hide-scrollbar" style={{ display: 'flex', alignItems: 'flex-start', overflowX: 'auto' }}>
+      <div className="hide-scrollbar" style={{ display: 'flex', alignItems: isMobile ? 'center' : 'flex-start', overflowX: isMobile ? 'hidden' : 'auto' }}>
         {steps.map((s, idx) => {
           const isActive = currentStep === s.step;
           const isCompleted = s.step < currentStep;
@@ -100,15 +100,16 @@ export default function CaseWizardStepper({ currentStep, caseId, proposalId, con
                   alignItems: 'center',
                   gap: 6,
                   flexShrink: 0,
-                  width: isMobile ? 56 : 88,
+                  // Phones: the circle itself is the tap target (a comfortable 32px) and all 7 steps fit one row, no sideways scroll.
+                  width: isMobile ? 32 : 88,
                   cursor: isReachable ? 'pointer' : 'default',
                 }}
                 title={isReachable ? `Go to ${s.label}` : undefined}
               >
                 <div
                   style={{
-                    width: isMobile ? 24 : 28,
-                    height: isMobile ? 24 : 28,
+                    width: isMobile ? 32 : 28,
+                    height: isMobile ? 32 : 28,
                     borderRadius: 0,
                     display: 'flex',
                     alignItems: 'center',
@@ -144,11 +145,11 @@ export default function CaseWizardStepper({ currentStep, caseId, proposalId, con
               {idx < steps.length - 1 && (
                 <div
                   style={{
-                    flex: isMobile ? '0 0 14px' : '1 1 32px',
-                    minWidth: isMobile ? 14 : 32,
+                    flex: isMobile ? '1 1 6px' : '1 1 32px',
+                    minWidth: isMobile ? 6 : 32,
                     height: 2,
-                    background: 'var(--border)',
-                    marginTop: isMobile ? 11 : 13,
+                    background: isMobile && s.step < currentStep ? 'var(--primary)' : 'var(--border)',
+                    marginTop: isMobile ? 0 : 13,
                   }}
                 />
               )}

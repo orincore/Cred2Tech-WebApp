@@ -82,6 +82,12 @@ const AddCustomerWizardPage = ({ mode = 'DSA' }) => {
   // without affecting the overall wizard step count — CaseWizardStepper still
   // only ever sees currentStep === 1 for both.
   const [step1SubPage, setStep1SubPage] = useState('business');
+  // Moving to another stage (or Step 1's Co-Applicants page) opens it from the top. The Next button sits at the very bottom of
+  // a stage, so without this the next stage appeared already scrolled to its end and the user had to scroll back up to find it.
+  useEffect(() => {
+    const scroller = document.querySelector('.wizard-page');
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'auto' });
+  }, [currentStep, step1SubPage]);
   // Step 2 is split into three sub-pages (GST, then ITR, then Bank Statements)
   // the same way — currentStep stays 2 for all three.
   const [step2SubPage, setStep2SubPage] = useState('gst');

@@ -11,6 +11,7 @@ import TravelingBorderButton from '../components/TravelingBorderButton';
 import PageHeader from '../components/ui/PageHeader';
 import VirtualWorkspaceSubscriptionCard from '../components/VirtualWorkspaceSubscriptionCard';
 import { VIRTUAL_WORKSPACE_SUBSCRIPTION_ENABLED } from '../constants/features';
+import { openViewer } from '../utils/saveFile';
 
 import CustomSelect from '../components/CustomSelect';
 // Same list CreateTenantPage offers — kept in sync there rather than shared,
@@ -308,15 +309,13 @@ const OrganizationProfilePage = () => {
 
   const handleViewAgreement = async () => {
     setViewingAgreement(true);
+    // Tab opened inside the tap, filled when the PDF arrives (blocked / dead page on phones otherwise).
+    const viewer = openViewer();
     try {
       const blob = await getDsaAgreementPdfBlob(currentUser.tenant_id);
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, '_blank');
-      // Object URLs aren't auto-revoked — but revoking immediately can race
-      // the new tab still loading it, so give the browser a moment to
-      // actually open and start rendering it first.
-      setTimeout(() => window.URL.revokeObjectURL(url), 30000);
+      viewer.show(blob, 'Sourcing-Partner-Agreement.pdf');
     } catch (err) {
+      viewer.fail();
       toast.error(err.response?.data?.error || 'Failed to load agreement');
     } finally {
       setViewingAgreement(false);

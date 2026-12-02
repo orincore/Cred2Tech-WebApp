@@ -1,4 +1,5 @@
 import api from './axiosInstance';
+import { saveBlob } from '../utils/saveFile';
 
 // Only real filter keys are ever sent — undefined/empty values are dropped so
 // the backend's default (no filter on that field) applies instead of an
@@ -19,14 +20,7 @@ const downloadBlob = (response, fallbackName) => {
   const fileName = utf8FileName ? decodeURIComponent(utf8FileName) : (quotedFileName || fallbackName);
 
   const blob = new Blob([response.data], { type: response.headers?.['content-type'] || 'application/octet-stream' });
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', fileName);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
+  return saveBlob(blob, fileName);
 };
 
 export const walletService = {
