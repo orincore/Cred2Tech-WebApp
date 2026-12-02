@@ -56,9 +56,17 @@ const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api
 // real deployed backend by e.g. editing window.location in devtools.
 const IS_LOCAL_DEV = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
 
-const TurnstileWidget = ({ siteKey, onToken }) => {
+// A Turnstile token can be verified ONCE (and only for 5 minutes). `resetSignal` is a counter the parent bumps when
+// the token it holds has been spent; the widget then asks Cloudflare for a fresh one and reports it through onToken.
+const TurnstileWidget = ({ siteKey, onToken, resetSignal = 0 }) => {
   const containerRef = useRef(null);
   const widgetId = useRef(null);
+
+  useEffect(() => {
+    if (resetSignal > 0 && widgetId.current != null && window.turnstile) {
+      window.turnstile.reset(widgetId.current);
+    }
+  }, [resetSignal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -596,6 +604,12 @@ const DSARegisterPage = () => {
   // each need their own widget/token rather than sharing one.
   const [panTurnstileToken, setPanTurnstileToken] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
+  // Each token is spent by the first request that carries it, whatever the outcome (found, already registered, vendor
+  // error). These counters make the widgets issue a new one; panTokenSpent marks that a lookup has used the current one.
+  const [panCaptchaReset, setPanCaptchaReset] = useState(0);
+  const [regCaptchaReset, setRegCaptchaReset] = useState(0);
+  const panTokenSpent = useRef(false);
+  const panCaptchaRetries = useRef(0);
 
   // Auto-fill fields must never be hand-typed ahead of the API — that's the
   // whole point of driving them off PAN/GST lookup instead of a free-text
@@ -701,7 +715,18 @@ const DSARegisterPage = () => {
     if (!isValidPan || pan === lastLookedUpPan.current) return;
     if (panCaptchaRequired) return; // wait for CAPTCHA — don't spend the lookup call yet; re-fires once solved
 
+    // The token from the previous lookup is already spent (Cloudflare accepts each token once), so sending it again
+    // would fail with "CAPTCHA verification failed" until the page was reloaded. Ask for a fresh one first; this effect
+    // runs again as soon as it arrives.
+    if (panTokenSpent.current && TURNSTILE_SITE_KEY && !IS_LOCAL_DEV) {
+      panTokenSpent.current = false;
+      setPanTurnstileToken('');
+      setPanCaptchaReset((n) => n + 1);
+      return;
+    }
+
     lastLookedUpPan.current = pan;
+    panTokenSpent.current = true;
     setPanLookup({ status: 'loading', error: '' });
     setGstRecords([]);
     setSelectedGstin('');
@@ -709,6 +734,7 @@ const DSARegisterPage = () => {
     (async () => {
       try {
         const data = await publicLookupPan(pan, panTurnstileToken);
+        panCaptchaRetries.current = 0;
         setPanLookup({ status: 'done', error: '' });
 
         setForm((p) => ({
@@ -729,6 +755,17 @@ const DSARegisterPage = () => {
           toast.success('Business details auto-filled from PAN. Please review before continuing.');
         }
       } catch (err) {
+        if (err?.response?.data?.code === 'CAPTCHA_FAILED') {
+          // The check expired or was already used: get a fresh token. The same PAN is looked up again automatically
+          // ONCE; if a fresh token is rejected too, stop (the message stays on screen) instead of looping.
+          panTokenSpent.current = false;
+          if (panCaptchaRetries.current < 1) {
+            panCaptchaRetries.current += 1;
+            lastLookedUpPan.current = '';
+          }
+          setPanTurnstileToken('');
+          setPanCaptchaReset((n) => n + 1);
+        }
         setPanLookup({ status: 'error', error: err?.response?.data?.error || 'Could not auto-fetch details for this PAN. You can continue and fill details manually.' });
         setSelectedGstin('manual');
       }
@@ -1023,6 +1060,12 @@ const DSARegisterPage = () => {
     } catch (err) {
       const msg = err?.response?.data?.error || err?.message || 'Registration failed. Please try again.';
       setApiError(msg);
+      // The server verifies the token before anything else, so any failed submit has spent it: issue a new one,
+      // otherwise the corrected form would be rejected with "CAPTCHA verification failed".
+      if (TURNSTILE_SITE_KEY && !IS_LOCAL_DEV) {
+        setTurnstileToken('');
+        setRegCaptchaReset((n) => n + 1);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -1249,7 +1292,7 @@ const DSARegisterPage = () => {
                       <div className="md:col-span-2">
                         <label className="block text-[12px] text-[#0a1628] dark:text-[#e6edf7] font-semibold mb-1.5">Verify you're human *</label>
                         <p className="text-[11px] text-[#0a1628]/60 dark:text-[#e6edf7]/60 mb-2">Required before we can look up your PAN.</p>
-                        <TurnstileWidget siteKey={TURNSTILE_SITE_KEY} onToken={setPanTurnstileToken} />
+                        <TurnstileWidget siteKey={TURNSTILE_SITE_KEY} onToken={setPanTurnstileToken} resetSignal={panCaptchaReset} />
                       </div>
                     )}
                     <div className="md:col-span-2">
@@ -1504,7 +1547,7 @@ const DSARegisterPage = () => {
                     </div>
                     {TURNSTILE_SITE_KEY && !IS_LOCAL_DEV && (
                       <div className="md:col-span-2">
-                        <TurnstileWidget siteKey={TURNSTILE_SITE_KEY} onToken={setTurnstileToken} />
+                        <TurnstileWidget siteKey={TURNSTILE_SITE_KEY} onToken={setTurnstileToken} resetSignal={regCaptchaReset} />
                       </div>
                     )}
                   </div>
