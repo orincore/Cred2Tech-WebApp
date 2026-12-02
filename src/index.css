@@ -928,7 +928,7 @@ tbody td {
   html .wizard-page .form-control {
     box-sizing: border-box; width: 100%; min-height: 52px; padding: 0 14px;
     background-color: var(--bg-elevated); color: var(--text-primary);
-    border: 1.5px solid var(--border); border-radius: 12px !important; box-shadow: none;
+    border: 1.5px solid var(--border); border-radius: 0 !important; box-shadow: none;
     font-weight: 600; line-height: 1.3;
     transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
     -webkit-appearance: none; appearance: none;
@@ -959,13 +959,13 @@ tbody td {
   html .wizard-page label:has(> input[type='checkbox']), html .wizard-page label:has(> input[type='radio']) { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
 
   /* Dropdown list (CustomSelect popup, rendered at the end of <body>): bigger rows, rounded, readable */
-  [role='listbox'] { border-radius: 12px !important; padding: 6px !important; box-shadow: 0 12px 32px rgb(15 23 42 / .22) !important; }
-  [role='listbox'] > [role='option'] { display: flex; align-items: center; min-height: 48px; padding: 0 14px !important; font-size: 16px !important; border-radius: 8px !important; line-height: 1.3; }
-  [role='listbox'] > input { min-height: 44px; font-size: 16px !important; border-radius: 8px !important; }
+  [role='listbox'] { padding: 6px !important; box-shadow: 0 12px 32px rgb(15 23 42 / .22) !important; }
+  [role='listbox'] > [role='option'] { display: flex; align-items: center; min-height: 48px; padding: 0 14px !important; font-size: 16px !important; line-height: 1.3; }
+  [role='listbox'] > input { min-height: 44px; font-size: 16px !important; }
 
   /* Buttons: one set of sizes and corners, 48px (small 40px); the Back / Next / Continue row stacks full width, primary on top */
-  html .wizard-page .btn { min-height: 48px; justify-content: center; border-radius: 12px !important; font-weight: 600; }
-  html .wizard-page .btn.btn-sm { min-height: 40px; padding-top: 6px; padding-bottom: 6px; border-radius: 10px !important; }
+  html .wizard-page .btn { min-height: 48px; justify-content: center; border-radius: 0 !important; font-weight: 600; }
+  html .wizard-page .btn.btn-sm { min-height: 40px; padding-top: 6px; padding-bottom: 6px; border-radius: 0 !important; }
   html .wizard-page .btn.btn-lg { min-height: 52px; font-size: 16px; }
   /* Sub-tabs inside a stage (GST | ITR | Bank, Business | Co-Applicants): one even row, never an orphan on a second line */
   html .wizard-page .btn.btn-sm[style*="flex: 1 1 180px"] { flex: 1 1 0 !important; min-width: 0; padding: 6px 8px; white-space: normal; line-height: 1.2; text-align: center; font-size: 13px; }
@@ -975,6 +975,35 @@ tbody td {
   html .wizard-page .wizard-footer-actions .btn { width: 100%; }
   /* Stages that build their own footer (Bureau & Obligations, ...) follow the same order: main action on top, Back beneath */
   html .wizard-page div[style*="flex-direction: column"]:has(> .btn.btn-ghost):has(.btn-primary) { flex-direction: column-reverse !important; }
+
+  /* ── Stacked cards on the pull forms (GST / ITR / Bank statements): card > wrapper(24) > bordered panel > header > body(20-24) > inner box(16)
+     used to leave ~290px of a 444px screen for the fields. Wrapper padding goes, bordered panels run edge to edge with only
+     top/bottom lines, and what is left inside is one 14px gutter (the same as every other stage). ── */
+  html .wizard-page .card:not(.case-stepper) > div [style="padding: 24px;"] { padding: 0 !important; }
+  html .wizard-page .card:not(.case-stepper) > div [style*="border: 1px"][style*="overflow: hidden"],
+  html .wizard-page .card:not(.case-stepper) > div [style*="border: 1px solid var(--border)"][style*="margin-bottom: 24px"] {
+    margin-left: -14px; margin-right: -14px; border-left-width: 0 !important; border-right-width: 0 !important; margin-bottom: 12px !important;
+  }
+  html .wizard-page .card:not(.case-stepper) > div [style*="padding: 14px 20px;"] { padding: 10px 14px !important; }
+  html .wizard-page .card:not(.case-stepper) > div [style="padding: 20px;"],
+  html .wizard-page .card:not(.case-stepper) > div [style*="padding: 24px;"][style*="border-top"],
+  html .wizard-page .card:not(.case-stepper) > div [style*="padding: 16px 24px"],
+  html .wizard-page .card:not(.case-stepper) > div [style*="padding: 14px 24px"] { padding: 12px 14px !important; }
+  html .wizard-page .card:not(.case-stepper) > div [style*="border: 1px"][style*="padding: 16px;"],
+  html .wizard-page .card:not(.case-stepper) > div [style*="border: 1px"][style*="padding: 20px;"] { padding: 12px !important; }
+  html .wizard-page .card:not(.case-stepper) > div [style*="display: grid"][style*="padding: 16px;"] { padding: 12px !important; }
+
+  /* A status badge with a group of actions next to it: the group drops to its own full-width line under the badge */
+  html .wizard-page [style*="flex-wrap: wrap"] > [style*="flex-wrap: wrap"] { flex: 1 1 100%; }
+  /* A plain box wrapping the credential fields, inside an already tinted section: no second box, the fields use the section's width */
+  html .wizard-page .card:not(.case-stepper) > div [style*="background: var(--bg-base)"][style*="border: 1px"][style*="padding: 16px;"] { border-width: 0 !important; padding: 0 !important; background: transparent !important; }
+
+  /* The submit button under a form (Analyze / Fetch) spans the row */
+  html .wizard-page .card:not(.case-stepper) > div [style*="justify-content: flex-end"][style*="margin-top: 16px"] > .btn-primary { flex: 1 1 100%; }
+
+  /* Rows of action buttons that wrap (Fetch ITR / Send Auth Link / Upload ...) fill the row instead of stopping short */
+  html .wizard-page [style*="flex-wrap: wrap"] > .btn:not(.btn-ghost) { flex: 1 1 auto; }
+  html .wizard-page [style*="flex-wrap: wrap"] > .form-control:is(button, select) { flex: 1 1 140px; }
 
   /* Stage-to-stage: the new stage slides up softly instead of snapping in */
   html .wizard-page > div > div:last-child > * { animation: c2t-step-in .22s ease-out both; }

@@ -112,7 +112,6 @@ const ItrAnalyticsForm = ({
 
     const [loading, setLoading] = useState(false);
     const storageGate = useStorageGate();
-    const [isOpen, setIsOpen] = useState(false);
     const [cancelling, setCancelling] = useState(false);
     const [refetching, setRefetching] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -155,6 +154,9 @@ const ItrAnalyticsForm = ({
     // REVOKED") instead of falling back to a fresh "Send Auth Link" button.
     const isAuthLinkPending = phase === 'AWAITING_CUSTOMER' && livePull?.is_auth_link_request;
     const authLinkId = livePull?.auth_link_id;
+    // The credentials form is simply open whenever there is nothing in flight: a fresh request or a failed one. It is hidden
+    // while a pull is running, once it is done, and while the customer has been sent an authorisation link to fill in themselves.
+    const showCredentialForm = status !== 'COMPLETED' && status !== 'PROCESSING' && phase !== 'PROCESSING' && !isAuthLinkPending;
 
     const roleLabel = applicantType === 'PRIMARY' ? 'Primary Borrower' : 'Co-Applicant';
 
@@ -186,7 +188,6 @@ const ItrAnalyticsForm = ({
                 override_mobile: useOtherContact ? overrideMobile.trim() : undefined,
             });
             toast.success('ITR authorisation link sent to the customer');
-            setIsOpen(false);
             refresh();
         } catch (error) {
             // A 429 here is the server-side resend cooldown (5 minutes between
@@ -233,7 +234,6 @@ const ItrAnalyticsForm = ({
             toast.success('ITR analytics request submitted successfully');
             setLocalReferenceId(data.referenceId);
             setLocalStatus('PROCESSING');
-            setIsOpen(false);
             setPassword(''); // Clear sensitive field immediately
             setShowPassword(false);
             // Collapse the wait for the next server tick so the row flips to
@@ -461,17 +461,7 @@ const ItrAnalyticsForm = ({
                         </div>
                     ) : (
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            <button
-                                type="button"
-                                className="btn btn-primary btn-sm"
-                                onClick={() => setIsOpen(!isOpen)}
-                                disabled={disabled}
-                                title={disabled ? 'Live ITR analysis is disabled for this test/injected case.' : undefined}
-                            >
-                                {isMsme
-                                    ? (status === 'FAILED' ? 'Retry' : 'Fetch ITR')
-                                    : <PriceTag label={status === 'FAILED' ? 'Retry' : 'Fetch ITR'} actual={itrCostActual} discounted={itrCost} />}
-                            </button>
+                            {/* No "Fetch ITR" button to press first: the credentials form below is open from the start, like the GST form. */}
                             {/* DSA-only: email the customer a link to enter their own
                                 PAN/password instead — never available in MSME self-service
                                 mode, since there the customer already is the one filling
@@ -589,7 +579,7 @@ const ItrAnalyticsForm = ({
             {/* Expando: credential entry — only relevant pre-completion, since the
                 completed state's only action (Excel download) already lives in the
                 summary row above; no separate "Analytics Summary" panel needed. */}
-            {isOpen && status !== 'COMPLETED' && !isAuthLinkPending && (
+            {showCredentialForm && (
                 <div style={{ padding: 24, backgroundColor: 'var(--bg-elevated)', borderTop: '1px solid var(--border)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                         
@@ -661,14 +651,14 @@ const ItrAnalyticsForm = ({
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 16 }}>
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setIsOpen(false)}>Cancel</button>
                         <button
                             type="button"
                             className="btn btn-primary"
                             onClick={handleAnalyze}
-                            disabled={loading || storageGate.blocked || (!isMsme && walletBalance < itrCost)}
+                            disabled={disabled || loading || storageGate.blocked || (!isMsme && walletBalance < itrCost)}
+                            title={disabled ? 'Live ITR analysis is disabled for this test/injected case.' : undefined}
                         >
-                            {loading ? 'Submitting...' : isMsme ? 'Analyze' : <PriceTag label="Analyze" actual={itrCostActual} discounted={itrCost} />}
+                            {loading ? 'Submitting...' : isMsme ? (status === 'FAILED' ? 'Retry' : 'Analyze') : <PriceTag label={status === 'FAILED' ? 'Retry' : 'Analyze'} actual={itrCostActual} discounted={itrCost} />}
                         </button>
                     </div>
                 </div>
