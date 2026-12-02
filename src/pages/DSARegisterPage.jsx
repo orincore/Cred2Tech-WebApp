@@ -1203,7 +1203,8 @@ const DSARegisterPage = () => {
           </div>
 
           {/* Desktop Theme Toggle, same top-8 right-8 position as the login page */}
-          <div className="hidden lg:flex absolute top-8 right-8 z-50">
+          <div className="hidden lg:flex items-center gap-2 absolute top-8 right-8 z-50">
+            <InstallAppButton variant="chip" />
             <ThemeToggle />
           </div>
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { INSTALLED_KEY, SMALL_SCREEN_QUERY, installMode, isIosDevice, isStandalone } from '../lib/pwaInstall';
+import { INSTALLED_KEY, installMode, isStandalone, platformOf, stepsKind } from '../lib/pwaInstall';
 
 const readInstalledAt = () => {
   try { const n = Number(localStorage.getItem(INSTALLED_KEY)); return Number.isFinite(n) && n > 0 ? n : 0; } catch { return 0; }
@@ -13,32 +13,27 @@ const writeInstalledAt = () => {
 // Shared by every Install button, so installing from one hides all of them.
 export default function usePwaInstall() {
   const [deferred, setDeferred] = useState(() => window.__c2tInstall || null);
-  const [small, setSmall] = useState(() => window.matchMedia(SMALL_SCREEN_QUERY).matches);
   const [installedAt, setInstalledAt] = useState(readInstalledAt);
 
   useEffect(() => {
     const onReady = () => setDeferred(window.__c2tInstall || null);
     const onInstalled = () => { window.__c2tInstall = null; setDeferred(null); setInstalledAt(writeInstalledAt()); };
-    const mq = window.matchMedia(SMALL_SCREEN_QUERY);
-    const onMq = (e) => setSmall(e.matches);
     window.addEventListener('c2t-install-ready', onReady);
     window.addEventListener('appinstalled', onInstalled);
-    mq.addEventListener('change', onMq);
     return () => {
       window.removeEventListener('c2t-install-ready', onReady);
       window.removeEventListener('appinstalled', onInstalled);
-      mq.removeEventListener('change', onMq);
     };
   }, []);
 
+  const platform = platformOf(window.navigator);
   const mode = installMode({
-    small,
     standalone: isStandalone(window),
     isOrg: document.documentElement.classList.contains('c2t-org'), // set by index.html on a white-label organisation's host
     installedAt,
     now: Date.now(),
     hasPrompt: !!deferred,
-    ios: isIosDevice(window.navigator),
+    unsupported: platform.desktop && platform.firefox, // desktop Firefox cannot install web apps
   });
 
   // Runs the browser's own install prompt. Returns 'accepted' | 'dismissed' | 'unavailable'.
@@ -56,5 +51,5 @@ export default function usePwaInstall() {
     return outcome;
   }, [deferred]);
 
-  return { mode, install };
+  return { mode, steps: stepsKind(platform), desktop: platform.desktop, install };
 }
