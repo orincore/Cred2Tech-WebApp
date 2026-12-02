@@ -37,8 +37,14 @@ test('a company PAN has no gender: only a missing pincode is asked', () => {
   assert.equal(manualDetailsState({ pan: C, manual: { gender: true, pincode: false }, verified: true, gender: '', pincode: '400004' }).show, false);
 });
 
-test('before the PAN is typed, only the pincode shows (gender depends on the 4th character)', () => {
-  assert.deepEqual(manualDetailsState({ pan: '', manual: BOTH, verified: false, gender: '', pincode: '' }), { show: true, showPincode: true, showGender: false, missing: true });
+test('before the PAN is typed, the gender dropdown is already shown (it goes away only for a non-individual PAN)', () => {
+  assert.deepEqual(manualDetailsState({ pan: '', manual: BOTH, verified: false, gender: '', pincode: '' }), { show: true, showPincode: true, showGender: true, missing: true });
+  // what the server now answers before any lookup with the fallback vendor primary: gender only, no pincode
+  const GENDER_ONLY = { gender: true, pincode: false };
+  assert.deepEqual(manualDetailsState({ pan: '', manual: GENDER_ONLY, verified: false, gender: '', pincode: '' }), { show: true, showPincode: false, showGender: true, missing: false });
+  assert.equal(manualDetailsState({ pan: 'ABC', manual: GENDER_ONLY, verified: false, gender: '', pincode: '' }).showGender, true);
+  assert.equal(manualDetailsState({ pan: P, manual: GENDER_ONLY, verified: false, gender: '', pincode: '' }).showGender, true);
+  assert.equal(manualDetailsState({ pan: C, manual: GENDER_ONLY, verified: false, gender: '', pincode: '' }).show, false, 'a company PAN has no gender');
 });
 
 test('a verified person who still lacks a value gets that input even with no flag (a record with a blank pincode)', () => {
