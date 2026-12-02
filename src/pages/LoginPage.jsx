@@ -11,6 +11,7 @@ import { useBranding, titleFor } from '../branding/brandingStore';
 import TravelingBorderButton from '../components/TravelingBorderButton';
 import LoginScanApproval from '../components/LoginScanApproval';
 import { viewTransitionNavigate } from '../lib/viewTransitionNavigate';
+import InstallAppButton from '../components/InstallAppButton';
 
 const LoginPage = () => {
   const { login, applyTrustedDeviceLogin, isAuthenticated } = useAuth();
@@ -302,6 +303,7 @@ const LoginPage = () => {
                 <span className="material-symbols-outlined text-[17px]">storefront</span>
                 MSME Borrower? Login with OTP
               </button>
+              <InstallAppButton />
               </>)}
               <PoweredBy className="mt-6" />
             </div>

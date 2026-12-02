@@ -15,6 +15,7 @@ import { ticketService } from '../../api/ticketService';
 import { contactSubmissionService } from '../../api/contactSubmissionService';
 import { demoRequestService } from '../../api/demoRequestService';
 import { getUnallocatedDirectMsmeCount } from '../../api/adminMsmeService';
+import InstallAppButton from '../InstallAppButton';
 
 const TICKET_ADMIN_ROLES = ['SUPER_ADMIN', 'CRED2TECH_MEMBER'];
 const UNREAD_POLL_MS = 30000;
@@ -323,6 +324,9 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
           );
         })}
       </nav>
+
+      {/* Phones only (the button renders nothing on wide screens, inside the installed app, or on an organisation's site) */}
+      <InstallAppButton variant="nav" onAction={handleLinkClick} />
 
       {/* Footer: profile, plus the "Powered by" strip on a white-label organisation's site */}
       <div style={{ borderTop: '1px solid var(--sidebar-border)', flexShrink: 0 }}>
