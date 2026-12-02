@@ -36,11 +36,16 @@ export const normalizeManualFields = (fields) => (
  *   missing     something shown is empty/invalid -> block "Save & Next"
  */
 export function manualDetailsState({ pan, manual, verified, gender, pincode }) {
+  // Until the 4th PAN character is typed nobody knows if this is an individual, so the gender dropdown is
+  // already on screen (before the consent button) when the vendor is known to lack it; it only goes away once
+  // the PAN shows a non-individual (company, firm...) holder.
+  const panTyped = String(pan || '').trim().length >= 4;
   const individual = isIndividualPan(pan);
+  const genderApplies = individual || !panTyped;
   const pincodeMissing = !PINCODE_RE.test(String(pincode || '').trim());
   const genderMissing = individual && !GENDERS.includes(String(gender || '').trim().toUpperCase());
   const showPincode = !!(manual && manual.pincode) || (!!verified && pincodeMissing);
-  const showGender = individual && (!!(manual && manual.gender) || (!!verified && genderMissing));
+  const showGender = genderApplies && (!!(manual && manual.gender) || (individual && !!verified && genderMissing));
   return {
     show: showPincode || showGender,
     showPincode,
