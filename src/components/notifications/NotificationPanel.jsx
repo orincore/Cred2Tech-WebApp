@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Bell, Check, CheckCheck, Copy, ExternalLink, FileText, Coins, CheckCircle2, XCircle, LockKeyhole, Shield, CreditCard, Building2, Ticket, TrendingUp, File, Monitor, MapPin } from 'lucide-react';
@@ -412,6 +412,13 @@ const NotificationRow = ({ notification, onTap }) => {
 // ─── Main panel ─────────────────────────────────────────────────
 const NotificationPanel = () => {
   const navigate = useNavigate();
+  // Phones get the whole screen (no backdrop sliver, above the top bar and tab bar) with a big close button in the corner.
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 640);
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const {
     isPanelOpen,
     closePanel,
@@ -492,11 +499,11 @@ const NotificationPanel = () => {
               top: 0,
               right: 0,
               bottom: 0,
-              width: 420,
+              width: isMobile ? '100%' : 420,
               maxWidth: '100vw',
-              zIndex: 200,
+              zIndex: isMobile ? 600 : 200,
               background: 'var(--bg-surface)',
-              borderLeft: '1px solid var(--border)',
+              borderLeft: isMobile ? 'none' : '1px solid var(--border)',
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
@@ -508,7 +515,7 @@ const NotificationPanel = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '14px 18px',
+              padding: isMobile ? 'calc(10px + env(safe-area-inset-top, 0px)) 8px 10px 16px' : '14px 18px',
               borderBottom: '1px solid var(--border)',
               flexShrink: 0,
               background: 'var(--bg-surface)',
@@ -582,9 +589,10 @@ const NotificationPanel = () => {
                 )}
                 <button
                   onClick={closePanel}
+                  aria-label="Close notifications"
                   style={{
-                    width: 36,
-                    height: 36,
+                    width: isMobile ? 44 : 36,
+                    height: isMobile ? 44 : 36,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -604,13 +612,13 @@ const NotificationPanel = () => {
                     e.currentTarget.style.borderColor = 'var(--border)';
                   }}
                 >
-                  <X size={16} />
+                  <X size={isMobile ? 22 : 16} />
                 </button>
               </div>
             </div>
 
             {/* Notification list */}
-            <div style={{ flex: 1, overflowY: 'auto' }}>
+            <div style={{ flex: 1, overflowY: 'auto', paddingBottom: isMobile ? 'env(safe-area-inset-bottom, 0px)' : 0, overscrollBehavior: 'contain' }}>
               {notifications.length === 0 ? (
                 <div style={{
                   display: 'flex',
