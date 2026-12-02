@@ -99,11 +99,5 @@ export const esrApiAdmin = {
   refund: (body) => api.post('/admin/transactions/refunds', { source: 'ESR_API_TOPUP', ...body }).then(data),
 };
 
-/** Saves a Blob the browser already holds, with a file name. */
-export function saveBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+/** Saves a Blob the browser already holds, with a file name (shared helper: real save on Android and iPhone). */
+export { saveBlob } from '../utils/saveFile';

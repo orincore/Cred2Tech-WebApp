@@ -829,3 +829,162 @@ tbody td {
     touch-action: manipulation;
   }
 }
+
+/* ================================================================================================
+   Native-app feel on touch devices (phones, tablets, the installed app). Nothing here applies to a desktop mouse.
+   The page itself never zooms or rubber-bands; controls answer instantly and show a press; the chrome is not selectable.
+   JS side: src/utils/nativeFeel.js. Viewport lock: index.html.
+   ================================================================================================ */
+@media (pointer: coarse) {
+  /* No pinch, no double-tap zoom, on ANY element (touch-action is intersected up the tree, so every element carries it).
+     Panning stays on both axes. An element that needs more (the org chart sets its own `touch-action: none`) still wins. */
+  *, *::before, *::after { touch-action: pan-x pan-y; }
+  input[type='range'] { touch-action: pan-y; }
+  [data-allow-zoom], [data-allow-zoom] * { touch-action: pan-x pan-y pinch-zoom; }
+
+  /* A focused field must never make the browser zoom: iOS does it whenever the computed font-size is under 16px, on every
+     screen size (the older rule above only covered widths up to 768px). */
+  input, select, textarea, .form-control { font-size: 16px !important; }
+
+  /* No pull-to-refresh / overscroll chain: the installed app must not reload or bounce the whole page. Inner scrollers
+     keep their own momentum but never hand the scroll to the page. */
+  html, body { overscroll-behavior: none; }
+  .app-main, .page-content, .c2t-app-main, .modal-box, [data-scroll], .c2t-hscroll { overscroll-behavior: contain; }
+
+  /* No grey flash on tap; the press itself is shown instead (below). */
+  html { -webkit-tap-highlight-color: transparent; }
+  a, button, [role='button'], [role='tab'], label, summary { -webkit-tap-highlight-color: transparent; }
+
+  /* App chrome is not text: no selection handles or magnifier on a tap-and-hold, no iOS link/image callout. Content
+     (tables, names, ids, fields) stays selectable so it can be copied. */
+  button, .btn, .btn-icon, [role='button'], [role='tab'], nav, .nav-item, .c2t-tabbar, .c2t-tab, .c2t-fab, .c2t-topbar-title, .c2t-wallet-chip {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  input, textarea, [contenteditable='true'] { -webkit-user-select: text; user-select: text; }
+  a, img, svg { -webkit-touch-callout: none; }
+  img, svg { -webkit-user-drag: none; }
+
+  /* Instant, honest press feedback on everything tappable (a sticky :hover after a tap is switched off just below). */
+  .btn:not(:disabled), .btn-icon:not(:disabled), .c2t-tab, .c2t-fab, .c2t-wallet-chip, .c2t-info-row, .nav-item, [role='button']:not([aria-disabled='true']) {
+    transition: transform .09s ease-out, opacity .12s ease-out, background-color .15s ease, box-shadow .15s ease;
+  }
+  .btn:not(:disabled):active, .btn-icon:not(:disabled):active, .c2t-wallet-chip:active, [role='button']:not([aria-disabled='true']):active { transform: scale(.97); opacity: .92; }
+  .c2t-info-row:active, .nav-item:active { opacity: .7; }
+
+  /* Typing: the bottom bar and the floating button get out of the way of the keyboard (class set by nativeFeel.js). */
+  html.c2t-typing .c2t-tabbar, html.c2t-typing .c2t-fab { display: none !important; }
+}
+
+/* A finger leaves no hover: don't keep a button lifted / shadowed after it was tapped. */
+@media (hover: none) {
+  .btn:hover:not(:disabled), .btn-primary:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { transform: none; box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .btn-icon:active, .c2t-tab:active, .c2t-fab:active { transform: none !important; }
+}
+
+/* ================================================================================================
+   Case journey on a phone (all 7 stages, partner + salaried + MSME wizards share `.wizard-page`).
+   Goal: the form gets the screen. Cards run edge to edge instead of floating in 16px margins with their own 12px padding,
+   so fields are ~95% of the width instead of ~87%; headers/steppers/chips take less height; every field and button is a
+   comfortable 48px touch target. CSS only; nothing changes at tablet/desktop widths. `html` prefix beats the page's own <style>.
+   ================================================================================================ */
+@media (max-width: 640px) {
+  html .wizard-page { padding: 72px 0 calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
+  html .wizard-page > div { padding-bottom: 16px !important; }
+
+  /* Title row: smaller, tighter, wallet/bell chips sit on one line under it */
+  html .wizard-page > div > div:first-child { margin: 0 14px 10px !important; gap: 6px 10px !important; }
+  html .wizard-page > div > div:first-child h1 { font-size: 19px !important; line-height: 1.25; }
+
+  /* Cards: edge to edge, flat, no stacked borders/shadows; consecutive sections separated by a small gap only */
+  html .wizard-page .card { border-left: 0 !important; border-right: 0 !important; box-shadow: none !important; margin-left: 0; margin-right: 0; }
+  html .wizard-page .card .card { border: 1px solid var(--border) !important; }           /* a card inside a card stays a quiet box */
+  html .wizard-page .card:not(.case-stepper) > div { padding: 12px 14px !important; }
+  html .wizard-page .card:not(.case-stepper) > div:first-child:has(> h3:only-child) { padding: 11px 14px !important; }
+  html .wizard-page .case-stepper > div { padding: 0 !important; }
+  /* Things that sit directly in the page (sub-tabs, notices, button rows) keep the same 14px side gutter as the cards' content */
+  html .wizard-page > div > div:last-child > :not(.card):not(form):not(style),
+  html .wizard-page > div > div:last-child > form > :not(.card):not(style) { margin-left: 14px; margin-right: 14px; }
+  html .wizard-page .card h3 { font-size: 15px; }
+  html .wizard-page .coapp-box { padding: 12px 14px !important; }
+
+  /* The vertical rhythm between sections / inside forms (pages set 24px inline) */
+  html .wizard-page form[style*="gap"], html .wizard-page > div > div:last-child[style*="gap"] { gap: 10px !important; }
+  html .wizard-page .grid-2, html .wizard-page .grid-3, html .wizard-page .grid-auto { gap: 14px !important; }
+  html .wizard-page .grid-2[style*="margin-bottom"], html .wizard-page .grid-3[style*="margin-bottom"], html .wizard-page .grid-auto[style*="margin-bottom"] { margin-bottom: 14px !important; }
+  html .wizard-page .field-group-title { margin: 2px 0 10px; }
+  html .wizard-page .form-group { gap: 4px; }
+  html .wizard-page .form-label { font-size: 13px; }
+
+  /* ── ONE FORM SYSTEM for every field in the journey (text, number, date, phone, email, textarea, dropdown) ─────────────────
+     Filled box, 52px tall, 12px corners, 1.5px edge that turns brand-coloured with a soft ring on focus, red on error.
+     Dropdowns are the app's CustomSelect (a <button class="form-control">) and get the very same box.
+     (16px font comes from the touch block above, so the browser never zooms.) */
+  html .wizard-page input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']),
+  html .wizard-page textarea,
+  html .wizard-page select,
+  html .wizard-page .form-control {
+    box-sizing: border-box; width: 100%; min-height: 52px; padding: 0 14px;
+    background-color: var(--bg-elevated); color: var(--text-primary);
+    border: 1.5px solid var(--border); border-radius: 12px !important; box-shadow: none;
+    font-weight: 600; line-height: 1.3;
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+    -webkit-appearance: none; appearance: none;
+  }
+  html .wizard-page textarea { padding: 13px 14px; min-height: 104px; line-height: 1.4; }
+  html .wizard-page .form-control:is(button) { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+  html .wizard-page input:focus, html .wizard-page textarea:focus, html .wizard-page select:focus, html .wizard-page .form-control:focus,
+  html .wizard-page .form-control[aria-expanded='true'] {
+    outline: none; background-color: var(--bg-surface); border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+  html .wizard-page .form-control.error-input, html .wizard-page .form-control.error-input:focus { border-color: var(--error); box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 14%, transparent); }
+  html .wizard-page input:disabled, html .wizard-page textarea:disabled, html .wizard-page .form-control:disabled { opacity: .65; background-color: var(--bg-elevated); box-shadow: none; }
+  html .wizard-page input::placeholder, html .wizard-page textarea::placeholder { color: var(--text-tertiary); font-weight: 400; }
+
+  /* Label above the field, hint/error below it: same type scale everywhere */
+  html .wizard-page .form-group { gap: 6px; }
+  html .wizard-page .form-label { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
+  html .wizard-page .form-hint, html .wizard-page .form-group > span[style*="font-size: 12"] { font-size: 12px; line-height: 1.4; }
+  html .wizard-page .form-group > div[style*="display: flex"] { flex-wrap: wrap; }
+  /* A field with status chips beside it (Verified / Edit / Consented / Resend): the field takes the whole row, chips wrap beneath */
+  html .wizard-page .form-group > div[style*="display: flex"] > input,
+  html .wizard-page .form-group > div[style*="display: flex"] > .form-control { flex: 1 1 100% !important; width: auto; min-width: 0 !important; }
+  html .wizard-page .form-group > div[style*="display: flex"] { row-gap: 8px; }
+
+  /* Tick boxes and radios: one comfortable size, aligned with their label */
+  html .wizard-page input[type='checkbox'], html .wizard-page input[type='radio'] { width: 22px; height: 22px; flex: 0 0 22px; accent-color: var(--primary); margin: 0; }
+  html .wizard-page label:has(> input[type='checkbox']), html .wizard-page label:has(> input[type='radio']) { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+
+  /* Dropdown list (CustomSelect popup, rendered at the end of <body>): bigger rows, rounded, readable */
+  [role='listbox'] { border-radius: 12px !important; padding: 6px !important; box-shadow: 0 12px 32px rgb(15 23 42 / .22) !important; }
+  [role='listbox'] > [role='option'] { display: flex; align-items: center; min-height: 48px; padding: 0 14px !important; font-size: 16px !important; border-radius: 8px !important; line-height: 1.3; }
+  [role='listbox'] > input { min-height: 44px; font-size: 16px !important; border-radius: 8px !important; }
+
+  /* Buttons: one set of sizes and corners, 48px (small 40px); the Back / Next / Continue row stacks full width, primary on top */
+  html .wizard-page .btn { min-height: 48px; justify-content: center; border-radius: 12px !important; font-weight: 600; }
+  html .wizard-page .btn.btn-sm { min-height: 40px; padding-top: 6px; padding-bottom: 6px; border-radius: 10px !important; }
+  html .wizard-page .btn.btn-lg { min-height: 52px; font-size: 16px; }
+  /* Sub-tabs inside a stage (GST | ITR | Bank, Business | Co-Applicants): one even row, never an orphan on a second line */
+  html .wizard-page .btn.btn-sm[style*="flex: 1 1 180px"] { flex: 1 1 0 !important; min-width: 0; padding: 6px 8px; white-space: normal; line-height: 1.2; text-align: center; font-size: 13px; }
+  html .wizard-page .btn-primary { box-shadow: 0 1px 2px rgb(15 23 42 / .12); }
+  html .wizard-page .btn-secondary { background: var(--bg-surface); border: 1.5px solid var(--border); }
+  html .wizard-page .wizard-footer-actions { flex-direction: column-reverse; align-items: stretch; gap: 8px; margin-top: 4px !important; }
+  html .wizard-page .wizard-footer-actions .btn { width: 100%; }
+  /* Stages that build their own footer (Bureau & Obligations, ...) follow the same order: main action on top, Back beneath */
+  html .wizard-page div[style*="flex-direction: column"]:has(> .btn.btn-ghost):has(.btn-primary) { flex-direction: column-reverse !important; }
+
+  /* Stage-to-stage: the new stage slides up softly instead of snapping in */
+  html .wizard-page > div > div:last-child > * { animation: c2t-step-in .22s ease-out both; }
+  @keyframes c2t-step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Tables / wide data (GST, bank, bureau, ESR) scroll sideways inside their own card, never the whole page */
+  html .wizard-page { overflow-x: hidden !important; }
+  html .wizard-page .card > div:has(> table), html .wizard-page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  html .wizard-page img, html .wizard-page video, html .wizard-page canvas { max-width: 100%; height: auto; }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  html .wizard-page > div > div:last-child > * { animation: none; }
+}

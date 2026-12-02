@@ -8,6 +8,7 @@ import SectionCard from '../../components/ui/SectionCard';
 import EmptyState from '../../components/ui/EmptyState';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import Badge from '../../components/ui/Badge';
+import { saveBlob } from '../../utils/saveFile';
 import CustomerRefundLines from '../../components/CustomerRefundLines';
 
 const formatDateTime = (d) => d
@@ -34,14 +35,7 @@ const MsmeTransactionsPage = () => {
       const res = await msmeApi.downloadPaymentInvoice(p.id);
       const disposition = res.headers?.['content-disposition'] || '';
       const fileName = disposition.match(/filename="?([^";]+)"?/i)?.[1] || `invoice-${p.id}.pdf`;
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', fileName);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      await saveBlob(new Blob([res.data], { type: 'application/pdf' }), fileName);
     } catch (err) {
       toast.error('Could not download the invoice');
     } finally {
@@ -54,14 +48,7 @@ const MsmeTransactionsPage = () => {
     setCreditNoteBusy(refund.id);
     try {
       const res = await msmeApi.downloadRefundCreditNote(refund.id);
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${String(refund.credit_note_number || `credit-note-${refund.id}`).replace(/\//g, '-')}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      await saveBlob(new Blob([res.data], { type: 'application/pdf' }), `${String(refund.credit_note_number || `credit-note-${refund.id}`).replace(/\//g, '-')}.pdf`);
     } catch (err) {
       toast.error('Could not download the credit note');
     } finally {

@@ -17,6 +17,7 @@ import { notifyStorageChanged } from '../hooks/useStorageGate';
 import { downloadDocument } from '../api/documentHelper';
 import { getErrorMessage, formatDate, resolveEntityName, toTitleCase } from '../utils/helpers';
 import { titleFor, brandName } from '../branding/brandingStore';
+import { saveBlob as saveFileBlob } from '../utils/saveFile';
 
 const MB = 1024 * 1024;
 const DAY = 24 * 60 * 60 * 1000;
@@ -387,13 +388,7 @@ const ManageStoragePage = () => {
     ];
   }, [rows]);
 
-  const saveBlob = (blob, name) => {
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    window.URL.revokeObjectURL(url);
-  };
+  const saveBlob = (blob, name) => saveFileBlob(blob, name);
 
   const downloadOne = async (r) => {
     setDlBusy(`one:${r.id}`);

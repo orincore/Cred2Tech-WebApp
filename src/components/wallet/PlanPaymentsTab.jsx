@@ -7,6 +7,7 @@ import EmptyState from '../ui/EmptyState';
 import CustomerRefundLines from '../CustomerRefundLines';
 import { walletService } from '../../api/walletService';
 import { formatDateTime, getErrorMessage } from '../../utils/helpers';
+import { saveBlob } from '../../utils/saveFile';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -66,12 +67,7 @@ const PlanPaymentsTab = ({ isMobile, initialRows = null }) => {
     setDownloadingId(inv.id);
     try {
       const res = await api.get(`/virtual-workspace/subscription/invoices/${inv.id}/download`, { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.setAttribute('download', `${inv.invoice_number.replace(/\//g, '-')}.pdf`);
-      document.body.appendChild(a); a.click(); a.remove();
-      window.URL.revokeObjectURL(url);
+      await saveBlob(new Blob([res.data], { type: 'application/pdf' }), `${inv.invoice_number.replace(/\//g, '-')}.pdf`);
     } catch {
       toast.error('Could not download the invoice');
     } finally {
