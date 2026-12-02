@@ -910,15 +910,31 @@ tbody td {
   html .wizard-page .itr-card:has(.itr-link-actions) > .itr-summary,
   html .wizard-page .itr-card:has(.itr-link-actions) > .itr-summary > div:last-child { display: contents !important; }
   html .wizard-page .itr-card:has(.itr-link-actions) > * { order: 1; }
-  html .wizard-page .itr-card:has(.itr-link-actions) > .itr-form { order: 2; border-top: 0 !important; }
+  /* order on a phone: fields (2) -> OR + link option (3-4) -> Analyze (5) -> [page footer: Save & Next] */
+  html .wizard-page .itr-card:has(.itr-link-actions) > .itr-form { display: contents !important; }
+  html .wizard-page .itr-card:has(.itr-link-actions) > .itr-form > * { order: 2; margin-left: 14px; margin-right: 14px; }
+  html .wizard-page .itr-card:has(.itr-link-actions) > .itr-form > :first-child:empty,
+  html .wizard-page .itr-card:has(.itr-link-actions) > .itr-form > div:first-child:not(:has(*)) { display: none; }
+  html .wizard-page .itr-card:has(.itr-link-actions) > .itr-form > :last-child { order: 5; margin-top: 16px; margin-bottom: 16px; }
   html .wizard-page .itr-card:has(.itr-link-actions) > .itr-summary > div:first-child { margin: 14px 14px 10px; }
   html .wizard-page .itr-card:has(.itr-link-actions) { position: relative; }
   /* status badge (Pending / Processing / Failed) sits at the top-right, level with the applicant's name */
   html .wizard-page .itr-card:has(.itr-link-actions) > .itr-summary > div:last-child > :first-child { position: absolute; top: 14px; right: 14px; margin: 0; }
   html .wizard-page .itr-card:has(.itr-link-actions) > .itr-summary > div:first-child { padding-right: 110px; }
-  html .wizard-page .itr-card:has(.itr-link-actions) .itr-link-actions { order: 3; margin: 4px 14px 0; padding-top: 14px; border-top: 1px solid var(--border); }
-  html .wizard-page .itr-card:has(.itr-link-actions) .itr-link-actions::before { content: 'Or send the customer a link to fill it in'; flex: 1 1 100%; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
+  html .wizard-page .itr-card:has(.itr-link-actions) .itr-link-actions { order: 3; position: relative; margin: 22px 14px 0; padding-top: 18px; border-top: 1px solid var(--border); flex-wrap: nowrap !important; gap: 10px !important; }
+  html .wizard-page .itr-card:has(.itr-link-actions) .itr-link-actions > [role], html .wizard-page .itr-card:has(.itr-link-actions) .itr-link-actions > button:not(.btn) { flex: 0 0 38%; }
+  html .wizard-page .itr-card:has(.itr-link-actions) .itr-link-actions > .btn { flex: 1 1 auto; min-width: 0; background: transparent !important; box-shadow: none !important; }
+  html .wizard-page .itr-card:has(.itr-link-actions) .itr-link-actions::before {
+    content: 'OR'; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); padding: 0 12px; line-height: 16px;
+    background: var(--bg-base); font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--text-tertiary);
+  }
   html .wizard-page .itr-card:has(.itr-link-actions) > .itr-contact { order: 4; padding: 6px 14px 14px !important; }
+
+  /* Bank statements: same as ITR, the status badge sits at the top right level with the applicant's name */
+  html .wizard-page .bank-summary { position: relative; }
+  html .wizard-page .bank-summary > div:first-child { padding-right: 110px; }
+  html .wizard-page .bank-summary > div:last-child > :first-child:not(.btn):not(button) { position: absolute; top: 14px; right: 14px; margin: 0; }
+  html .wizard-page .bank-summary > div:last-child { gap: 8px !important; }
 
   /* Status ticks ("Verified", "Consented") line up with the field edge instead of sitting 10px in */
   html .wizard-page .card [style*="color: var(--success)"][style*="padding: 0px 10px"] { padding-left: 0 !important; }
