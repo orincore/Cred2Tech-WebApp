@@ -930,6 +930,25 @@ tbody td {
   }
   html .wizard-page .itr-card:has(.itr-link-actions) > .itr-contact { order: 4; padding: 6px 14px 14px !important; }
 
+  /* Step 5 (Bureau & obligations): applicant cards run edge to edge like every other stage; inside, one 14px gutter */
+  html .wizard-page .bureau-obligations-page { margin-left: 0 !important; margin-right: 0 !important; }
+  html .wizard-page .bureau-obligations-page > :not(.card):not(style) { margin-left: 14px; margin-right: 14px; }
+  html .wizard-page .bureau-obligations-page > :has(> .card), html .wizard-page .bureau-obligations-page > .card { margin-left: 0; margin-right: 0; }
+  html .wizard-page .bureau-obligations-page .card > div { padding: 0 !important; }
+  html .wizard-page .bureau-obligations-page .card [style*="padding: 18px 24px"],
+  html .wizard-page .bureau-obligations-page .card [style*="padding: 16px 24px"],
+  html .wizard-page .bureau-obligations-page .card [style*="padding: 20px 24px"],
+  html .wizard-page .bureau-obligations-page .card [style*="padding: 10px 24px"],
+  html .wizard-page .bureau-obligations-page .card [style*="padding: 14px 20px"],
+  html .wizard-page .bureau-obligations-page .card [style*="padding: 14px 16px"],
+  html .wizard-page .bureau-obligations-page .card [style*="padding: 14px 18px"] { padding: 12px 14px !important; }
+  html .wizard-page .bureau-obligations-page .applicant-header { padding: 14px !important; flex-wrap: wrap !important; gap: 10px 12px !important; }
+  html .wizard-page .bureau-obligations-page .applicant-header > div:first-child { flex: 1 1 100%; }
+  /* Download / Pull button on the left, the score on the right, on one line under the name */
+  html .wizard-page .bureau-obligations-page .applicant-header > div:last-child { flex: 1 1 100%; width: 100%; justify-content: space-between; gap: 12px !important; }
+  html .wizard-page .bureau-obligations-page .applicant-header > div:last-child > div:last-child { margin-left: auto; text-align: right !important; }
+  html .wizard-page .bureau-obligations-page .applicant-header > div:last-child > div:last-child > :first-child { font-size: 30px !important; line-height: 1.1; }
+
   /* Bank statements: same as ITR, the status badge sits at the top right level with the applicant's name */
   html .wizard-page .bank-summary { position: relative; }
   html .wizard-page .bank-summary > div:first-child { padding-right: 110px; }
