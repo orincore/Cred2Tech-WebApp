@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { isPwa } from '../lib/isPwa';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
@@ -21,6 +22,8 @@ const api = axios.create({
 // Request interceptor: attach Bearer token automatically
 api.interceptors.request.use(
   (config) => {
+    // Installed app: tells the backend to issue a 90-day session instead of the browser's 1 day.
+    if (isPwa()) config.headers['X-Client-Mode'] = 'pwa';
     // Don't clobber an Authorization header a caller already set explicitly —
     // the MFA setup/challenge flow (src/api/mfaService.js) authenticates with
     // its own short-lived, non-session token instead of the stored one, since

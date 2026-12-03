@@ -9,6 +9,7 @@ import Logo from '../components/Logo';
 import TravelingBorderButton from '../components/TravelingBorderButton';
 import OtpInput from '../components/OtpInput';
 import * as mfaApi from '../api/mfaService';
+import { isPwa } from '../lib/isPwa';
 
 const METHOD_LABEL = { TOTP: 'Authenticator App', EMAIL_OTP: 'Email Code', MOBILE_OTP: 'Text Message' };
 const RESEND_COOLDOWN_S = 30;
@@ -236,17 +237,20 @@ const MfaChallengePage = () => {
         )}
         {!isOtpMode && <div className="mb-6" />}
 
-        <label className="flex items-center gap-2 mb-5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={trustDevice}
-            onChange={(e) => setTrustDevice(e.target.checked)}
-            className="w-4 h-4 accent-indigo-600 cursor-pointer"
-          />
-          <span className="text-[13px] font-medium text-[#0a1628] dark:text-[#e6edf7]">
-            Trust this device for 30 days
-          </span>
-        </label>
+        {/* Browser-only: the installed app already keeps a 90-day session, so the 30-day option is hidden there. */}
+        {!isPwa() && (
+          <label className="flex items-center gap-2 mb-5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={trustDevice}
+              onChange={(e) => setTrustDevice(e.target.checked)}
+              className="w-4 h-4 accent-indigo-600 cursor-pointer"
+            />
+            <span className="text-[13px] font-medium text-[#0a1628] dark:text-[#e6edf7]">
+              Trust this device for 30 days
+            </span>
+          </label>
+        )}
 
         <TravelingBorderButton onClick={handleVerify} disabled={status === 'verifying'} className="w-full py-3.5 text-[15px] rounded-[10px]">
           {status === 'verifying' ? (

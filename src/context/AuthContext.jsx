@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { login as loginApi, getMe, updateTourFlag as updateTourFlagApi } from '../api/authService';
 import * as mfaApi from '../api/mfaService';
 import api, { setSuppressAuthRedirect } from '../api/axiosInstance';
+import { isPwa } from '../lib/isPwa';
 
 const AuthContext = createContext(null);
 
@@ -322,7 +323,8 @@ export const AuthProvider = ({ children }) => {
   // and it must disarm immediately on logout (this session's own action or
   // a previous idle-timeout) so it can't loop.
   useEffect(() => {
-    if (!token) return undefined;
+    // Installed app: stays signed in for its 90-day session, so no idle auto-logout.
+    if (!token || isPwa()) return undefined;
 
     let timeoutId;
     const handleIdle = () => {
