@@ -66,9 +66,13 @@ jobs:
 
       - name: Build
         env:
-          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
-          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
-          VITE_PUSH_VAPID_PUBLIC_KEY: ${{ secrets.VITE_PUSH_VAPID_PUBLIC_KEY }}
+          # PRODUCTION values, written here on purpose and NOT read from repo secrets: the repo-level VITE_* secrets are shared
+          # with the dev workflow and hold DEV values (the first prod run shipped the dev API address and broke login,
+          # 2026-12-03). All three are public by nature (they are visible in the shipped bundle). The guard step below fails
+          # the build if a dev address ever gets in again.
+          VITE_API_BASE_URL: https://prod.api.cred2tech.com/api
+          VITE_TURNSTILE_SITE_KEY: 0x4AAAAAAEbopBkkYVxoF5sI
+          VITE_PUSH_VAPID_PUBLIC_KEY: BKkOKOwwtOKXwIdISJKlFKh_550JsaG7IDPKvZYcm1vqYWgnTsWjXIkLDMF_Vfmoign7G-LKDkB0qJKnaUi_D84
           VITE_APP_ENV: production
           # White-label: which hosts are organisation sites. Not secrets. Unset would switch the feature off in the build.
           VITE_WL_BASE_DOMAINS: cred2tech.com
@@ -91,6 +95,9 @@ jobs:
       - name: Sanity check the build
         run: |
           test -s dist/index.html && test -d dist/assets && test -s dist/version.json
+          # Guard: a production bundle must talk to the production API and nothing else.
+          grep -rlq "prod.api.cred2tech.com" dist/assets || { echo "::error::build does not contain the production API address"; exit 1; }
+          if grep -rlE "dev\.api\.cred2tech\.com|localhost:5000|localhost:5001" dist/assets; then echo "::error::build contains a dev/local API address"; exit 1; fi
           echo "dist size: $(du -sh dist | cut -f1), files: $(find dist -type f | wc -l)"
 
       - uses: actions/upload-artifact@v4
