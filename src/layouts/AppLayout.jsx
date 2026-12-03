@@ -12,6 +12,7 @@ import { useTheme } from '../context/ThemeContext';
 import { getInitials } from '../utils/helpers';
 import { TOAST_OPTIONS } from '../constants/toastOptions';
 import PageTour from '../components/tour/PageTour';
+import UsageTracker from '../components/UsageTracker';
 import TopBarStatus from '../components/layout/TopBarStatus';
 import MobileTabBar, { TAB_BAR_HEIGHT, tabBarVisible, useKeyboardOpen } from '../components/layout/MobileTabBar';
 import { tabsForRole, TAB_BAR_HIDDEN_ON } from '../constants/mobileTabs';
@@ -274,6 +275,8 @@ const AppLayout = () => {
           sidebar header (next to the logo) — DSA roles in Sidebar.jsx, MSME
           customers in MsmeSidebar.jsx — so no floating overlay is needed here. */}
       <Toaster position="top-right" toastOptions={TOAST_OPTIONS} />
+      {/* Reports device facts + active seconds for the Super Admin Device Analytics page. Renders nothing. */}
+      <UsageTracker />
       {tabs && <MobileTabBar tabs={tabs} hideOn={TAB_BAR_HIDDEN_ON} moreActive={showMobileSidebar} onMore={() => setShowMobileSidebar(true)} />}
       {/* First-time app-shell walkthrough — PageTour itself already gates on
           DSA_ADMIN/DSA_MEMBER/SUB_DSA (see DSA_TOUR_ROLES), so this never

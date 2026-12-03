@@ -11,6 +11,7 @@ import TravelingBorderButton from '../components/TravelingBorderButton';
 import PageHeader from '../components/ui/PageHeader';
 import VirtualWorkspaceSubscriptionCard from '../components/VirtualWorkspaceSubscriptionCard';
 import { VIRTUAL_WORKSPACE_SUBSCRIPTION_ENABLED } from '../constants/features';
+import { useBranding } from '../branding/brandingStore';
 import { openViewer } from '../utils/saveFile';
 
 import CustomSelect from '../components/CustomSelect';
@@ -117,7 +118,7 @@ const InfoCard = ({ icon: Icon, title, children }) => (
     }}>
       <div style={{
         width: 28, height: 28, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'var(--primary-bg, rgba(79,70,229,0.08))',
+        background: 'var(--primary-bg, rgb(var(--indigo-600, 79 70 229) / 0.08))',
       }}>
         <Icon size={14} strokeWidth={1.75} color="var(--primary)" />
       </div>
@@ -168,6 +169,7 @@ const dash = (v) => (v === undefined || v === null || v === '' ? '—' : v);
 const OrganizationProfilePage = () => {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
+  const { isOrg: isWhiteLabelOrg } = useBranding();
   const [tenant, setTenant] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -746,7 +748,7 @@ const OrganizationProfilePage = () => {
           </form>
         )}
 
-        {VIRTUAL_WORKSPACE_SUBSCRIPTION_ENABLED && <VirtualWorkspaceSubscriptionCard />}
+        {VIRTUAL_WORKSPACE_SUBSCRIPTION_ENABLED && !isWhiteLabelOrg && <VirtualWorkspaceSubscriptionCard />}
       </div>
     </div>
   );

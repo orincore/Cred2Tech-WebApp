@@ -1,24 +1,26 @@
 import React from 'react';
 import { ThemeToggle } from './ThemeToggle';
 import Logo from './Logo';
+import PoweredBy from './PoweredBy';
 import { LanguageSelect } from '../lib/publicLang';
 
 // Shared by the three customer-facing link pages (ConsentPage, GstAuthPage,
 // ItrAuthPage): same brand palette, sharp-edged card and dark mode support,
 // plus the language dropdown.
 export const PageShell = ({ children, langCtx }) => (
-  <div className="min-h-screen flex items-center justify-center bg-[#eef4ff] dark:bg-[#0a1628] font-sans px-6 py-10 relative">
+  <div className="min-h-screen flex items-center justify-center bg-indigo-50 dark:bg-[#0a1628] font-sans px-6 py-10 relative">
     <div className="absolute top-6 right-6 z-50 flex items-center gap-3">
       <LanguageSelect lang={langCtx.lang} setLang={langCtx.setLang} t={langCtx.t} />
       <ThemeToggle />
     </div>
     <div className="w-full max-w-lg mt-8 sm:mt-0">
       <div className="flex justify-center mb-8">
-        <Logo size="large" />
+        <Logo size="large" surface="consent_pages" />
       </div>
-      <div className="bg-white dark:bg-[#162048] rounded-none shadow-xl border border-[#c7d2fe]/60 dark:border-[#2d3a6c] p-8 md:p-10">
+      <div className="bg-white dark:bg-[#162048] rounded-none shadow-xl border border-indigo-200/60 dark:border-[#2d3a6c] p-8 md:p-10">
         {children}
       </div>
+      <PoweredBy className="mt-5" />
     </div>
   </div>
 );
@@ -49,7 +51,7 @@ export const RequestedByBanner = ({ details, langCtx }) => {
   const { lang, t } = langCtx;
   if (!details?.requested_by_name && !details?.requesting_org) return null;
   return (
-    <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-[#f6f8ff] dark:bg-[#0f1b3d] border border-[#c7d2fe]/60 dark:border-[#2d3a6c]">
+    <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-indigo-50 dark:bg-[#0f1b3d] border border-indigo-200/60 dark:border-[#2d3a6c]">
       <span className="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">badge</span>
       <p className="text-[12px] font-medium text-[#0a1628] dark:text-[#e6edf7]">
         {t('requestedBy')}{' '}

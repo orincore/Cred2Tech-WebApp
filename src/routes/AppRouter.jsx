@@ -1,13 +1,15 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
-import { AuthProvider } from '../context/AuthContext';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import NotificationPanel from '../components/notifications/NotificationPanel';
 import AppLayout from '../layouts/AppLayout';
 import ProtectedRoute from './ProtectedRoute';
 import RouteTitle from './RouteTitle';
+import MainAppOnly from './MainAppOnly';
 import SessionRevokedModal from '../components/SessionRevokedModal';
-import { DASHBOARD_ROLES } from '../constants/roles';
+import InstallPrompt from '../components/InstallPrompt';
+import { DASHBOARD_ROLES, API_CLIENT_ROLES } from '../constants/roles';
 
 // Lazy-load pages for better performance
 const LoginPage = lazy(() => import('../pages/LoginPage'));
@@ -38,11 +40,19 @@ const AddCustomerWizardPage = lazy(() => import('../pages/AddCustomerWizardPage'
 const AddSalariedCustomerWizardPage = lazy(() => import('../pages/AddSalariedCustomerWizardPage'));
 const SuperadminPricingPage = lazy(() => import('../pages/SuperadminPricingPage'));
 const AdminPromoCodesPage = lazy(() => import('../pages/AdminPromoCodesPage'));
+const AdminWhitelabelListPage = lazy(() => import('../pages/AdminWhitelabelListPage'));
+const AdminWhitelabelCreatePage = lazy(() => import('../pages/AdminWhitelabelCreatePage'));
+const AdminWhitelabelDetailPage = lazy(() => import('../pages/AdminWhitelabelDetailPage'));
 const AdminTenantManagePage = lazy(() => import('../pages/AdminTenantManagePage'));
 const AdminSubscriptionPlansPage = lazy(() => import('../pages/AdminSubscriptionPlansPage'));
 const SuperadminWalletManager = lazy(() => import('../pages/SuperadminWalletManager'));
 const SuperadminWalletDetail = lazy(() => import('../pages/SuperadminWalletDetail'));
 const SuperadminApiLogsPage = lazy(() => import('../pages/SuperadminApiLogsPage'));
+// ESR Public API: the client's own dashboard and the Super Admin console
+const EsrApiPortalPage = lazy(() => import('../pages/esrapi/EsrApiPortalPage'));
+const EsrApiProfilePage = lazy(() => import('../pages/esrapi/EsrApiProfilePage'));
+const AdminEsrApiPage = lazy(() => import('../pages/esrapi/AdminEsrApiPage'));
+const AdminEsrApiClientPage = lazy(() => import('../pages/esrapi/AdminEsrApiClientPage'));
 const SystemStatusPage = lazy(() => import('../pages/SystemStatusPage'));
 const AdminIntegrationProviderSettingsPage = lazy(() => import('../pages/AdminIntegrationProviderSettingsPage'));
 const VendorManagementPage = lazy(() => import('../pages/VendorManagementPage'));
@@ -66,6 +76,7 @@ const AdminTicketDetailPage = lazy(() => import('../pages/AdminTicketDetailPage'
 const AdminTicketRecipientsPage = lazy(() => import('../pages/AdminTicketRecipientsPage'));
 const AdminTransactionsPage = lazy(() => import('../pages/AdminTransactionsPage'));
 const AdminWalletRevenuePage = lazy(() => import('../pages/AdminWalletRevenuePage'));
+const AdminDeviceAnalyticsPage = lazy(() => import('../pages/AdminDeviceAnalyticsPage'));
 const AdminDataPurgePage = lazy(() => import('../pages/AdminDataPurgePage'));
 const AdminSendNotificationPage = lazy(() => import('../pages/AdminSendNotificationPage'));
 const AdminNotificationAnalyticsPage = lazy(() => import('../pages/AdminNotificationAnalyticsPage'));
@@ -88,6 +99,18 @@ const MsmePaymentGate = lazy(() => import('../components/MsmePaymentGate'));
 // flashing in sequence (this one, ProtectedRoute's, then the real page's)
 // read as broken, not as "loading" — this is the one of those three that
 // carries no useful shape of its own to preserve, so it's the one dropped.
+// ESR API clients land on their own dashboard; everyone else gets the existing home page, unchanged.
+const HomeForRole = () => {
+  const { hasRole } = useAuth();
+  return hasRole(API_CLIENT_ROLES) ? <Navigate to="/esr-api" replace /> : <DashboardPage />;
+};
+
+// The sidebar's profile button goes to /profile for everyone. ESR API clients get their own profile page; every other role gets the existing one, unchanged.
+const ProfileForRole = () => {
+  const { hasRole } = useAuth();
+  return hasRole(API_CLIENT_ROLES) ? <EsrApiProfilePage /> : <ProfilePage />;
+};
+
 // data-c2t-loading: the installed-app splash (index.html) stays up until no route loader is on screen.
 const PageLoader = () => <div data-c2t-loading="" style={{ minHeight: '100dvh', background: 'var(--bg-base, var(--bg))' }} />;
 
@@ -122,6 +145,7 @@ const AppRouter = () => (
   <BrowserRouter>
     <AuthProvider>
       <RouteTitle />
+      <InstallPrompt />
       <SessionRevokedModal />
       {/* NotificationProvider is inside AuthProvider so it can read auth.user;
           NotificationPanel is rendered here so it overlays all routes. */}
@@ -156,11 +180,11 @@ const AppRouter = () => (
           <Route path="/customer-consent" element={<ConsentPage />} />
           <Route path="/itr-auth" element={<ItrAuthPage />} />
           <Route path="/gst-auth" element={<GstAuthPage />} />
-          <Route path="/register-dsa" element={<DSARegisterPage />} />
+          <Route path="/register-dsa" element={<MainAppOnly><DSARegisterPage /></MainAppOnly>} />
           <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
           {/* MSME Direct Portal */}
-          <Route path="/msme" element={<MsmeLayout />}>
+          <Route path="/msme" element={<MainAppOnly><MsmeLayout /></MainAppOnly>}>
             <Route path="login" element={<MsmeLoginPage />} />
             <Route element={<MsmeProtectedRoute />}>
               <Route path="dashboard" element={<MsmeDashboardPage />} />
@@ -180,13 +204,13 @@ const AppRouter = () => (
           {/* Protected */}
           <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
             <Route path="/" element={
-              <ProtectedRoute allowedRoles={DASHBOARD_ROLES}>
-                <DashboardPage />
+              <ProtectedRoute allowedRoles={[...DASHBOARD_ROLES, ...API_CLIENT_ROLES]}>
+                <HomeForRole />
               </ProtectedRoute>
             } />
             <Route path="/profile" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'DSA_ADMIN', 'DSA_MEMBER', 'SUB_DSA', 'DSA', 'ADMIN', 'CRED2TECH_MEMBER']}>
-                <ProfilePage />
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'DSA_ADMIN', 'DSA_MEMBER', 'SUB_DSA', 'DSA', 'ADMIN', 'CRED2TECH_MEMBER', ...API_CLIENT_ROLES]}>
+                <ProfileForRole />
               </ProtectedRoute>
             } />
             <Route path="/storage/manage" element={
@@ -278,6 +302,15 @@ const AppRouter = () => (
             <Route path="/admin/promo-codes" element={
                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminPromoCodesPage /></ProtectedRoute>
             } />
+            <Route path="/admin/whitelabel" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminWhitelabelListPage /></ProtectedRoute>
+            } />
+            <Route path="/admin/whitelabel/new" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminWhitelabelCreatePage /></ProtectedRoute>
+            } />
+            <Route path="/admin/whitelabel/:id" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminWhitelabelDetailPage /></ProtectedRoute>
+            } />
             <Route path="/admin/wallets" element={
                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><SuperadminWalletManager /></ProtectedRoute>
             } />
@@ -286,6 +319,18 @@ const AppRouter = () => (
             } />
             <Route path="/admin/logs" element={
                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><SuperadminApiLogsPage /></ProtectedRoute>
+            } />
+            <Route path="/admin/esr-api" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminEsrApiPage /></ProtectedRoute>
+            } />
+            <Route path="/admin/esr-api/:clientId" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminEsrApiClientPage /></ProtectedRoute>
+            } />
+            <Route path="/esr-api" element={
+               <ProtectedRoute allowedRoles={API_CLIENT_ROLES}><EsrApiPortalPage /></ProtectedRoute>
+            } />
+            <Route path="/esr-api/:tab" element={
+               <ProtectedRoute allowedRoles={API_CLIENT_ROLES}><EsrApiPortalPage /></ProtectedRoute>
             } />
             <Route path="/admin/system-status" element={
                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><SystemStatusPage /></ProtectedRoute>
@@ -309,6 +354,9 @@ const AppRouter = () => (
             } />
             <Route path="/admin/wallet-revenue" element={
                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminWalletRevenuePage /></ProtectedRoute>
+            } />
+            <Route path="/admin/device-analytics" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminDeviceAnalyticsPage /></ProtectedRoute>
             } />
             {/* Manual data purge (CT-004-DPP right-to-erasure requests) —
                 Cred2Tech's own admin only, never DSA_ADMIN. */}

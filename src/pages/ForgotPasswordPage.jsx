@@ -4,6 +4,7 @@ import api from '../api/axiosInstance';
 import { ThemeToggle } from '../components/ThemeToggle';
 import Logo from '../components/Logo';
 import TravelingBorderButton from '../components/TravelingBorderButton';
+import { titleFor } from '../branding/brandingStore';
 
 const ForgotPasswordPage = () => {
   const navigate = useNavigate();
@@ -14,7 +15,7 @@ const ForgotPasswordPage = () => {
   const [apiError, setApiError] = useState('');
 
   useEffect(() => {
-    document.title = 'Cred2Tech | Forgot Password';
+    document.title = titleFor('Forgot Password');
   }, []);
 
   const handleSubmit = async (e) => {
@@ -36,7 +37,7 @@ const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#eef4ff] dark:bg-[#0a1628] font-sans px-6 py-10 relative">
+    <div className="min-h-screen flex items-center justify-center bg-indigo-50 dark:bg-[#0a1628] font-sans px-6 py-10 relative">
       <div className="absolute top-6 right-6 z-50">
         <ThemeToggle />
       </div>
@@ -46,7 +47,7 @@ const ForgotPasswordPage = () => {
           <Logo size="large" />
         </div>
 
-        <div className="bg-white dark:bg-[#162048] rounded-none shadow-xl border border-[#c7d2fe]/60 dark:border-[#2d3a6c] p-8 md:p-10">
+        <div className="bg-white dark:bg-[#162048] rounded-none shadow-xl border border-indigo-200/60 dark:border-[#2d3a6c] p-8 md:p-10">
           {sent ? (
             <div className="text-center">
               <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center">

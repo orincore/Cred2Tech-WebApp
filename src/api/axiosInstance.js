@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getApiBaseUrl } from '../lib/apiBase';
 import { isPwa } from '../lib/isPwa';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
@@ -22,6 +23,8 @@ const api = axios.create({
 // Request interceptor: attach Bearer token automatically
 api.interceptors.request.use(
   (config) => {
+    // Same-origin /api on a white-label org's site, the build-time API address on the main app (lib/apiBase.js)
+    config.baseURL = getApiBaseUrl();
     // Installed app: tells the backend to issue a 90-day session instead of the browser's 1 day.
     if (isPwa()) config.headers['X-Client-Mode'] = 'pwa';
     // Don't clobber an Authorization header a caller already set explicitly —

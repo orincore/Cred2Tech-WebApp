@@ -6,6 +6,7 @@ import MsmeSidebar from '../components/layout/MsmeSidebar';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { getInitials } from '../utils/helpers';
 import { TOAST_OPTIONS } from '../constants/toastOptions';
+import UsageTracker from '../components/UsageTracker';
 import MobileTabBar, { TAB_BAR_HEIGHT, tabBarVisible, useKeyboardOpen } from '../components/layout/MobileTabBar';
 import { tabsForRole, TAB_BAR_HIDDEN_ON } from '../constants/mobileTabs';
 import { ROUTE_TITLES } from '../routes/routeTitles';
@@ -208,6 +209,7 @@ const MsmeLayout = () => (
   <MsmeAuthProvider>
     <LayoutContent />
     <Toaster position="top-right" toastOptions={TOAST_OPTIONS} />
+    <UsageTracker />
   </MsmeAuthProvider>
 );
 
