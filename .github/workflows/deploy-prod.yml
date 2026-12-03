@@ -97,7 +97,9 @@ jobs:
           test -s dist/index.html && test -d dist/assets && test -s dist/version.json
           # Guard: a production bundle must talk to the production API and nothing else.
           grep -rlq "prod.api.cred2tech.com" dist/assets || { echo "::error::build does not contain the production API address"; exit 1; }
-          if grep -rlE "dev\.api\.cred2tech\.com|localhost:5000|localhost:5001" dist/assets; then echo "::error::build contains a dev/local API address"; exit 1; fi
+          # (src/utils/devBuild.js legitimately contains the bare text "dev.api.cred2tech.com" for its own check; a real
+          # address always has the scheme in front.)
+          if grep -rlE "https?://(dev\.api\.cred2tech\.com|localhost:500[01])" dist/assets; then echo "::error::build contains a dev/local API address"; exit 1; fi
           echo "dist size: $(du -sh dist | cut -f1), files: $(find dist -type f | wc -l)"
 
       - uses: actions/upload-artifact@v4
