@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { PROMO_CODE_INPUT_ENABLED } from '../constants/hiddenFeatures';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import {
@@ -1054,8 +1055,8 @@ const AdminTenantManagePage = () => {
                         </label>
                       </div>
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <Tag size={13} color="var(--on-muted)" />
-                        <input type="text" value={subPromoCode} onChange={(e) => setSubPromoCode(e.target.value)} placeholder="Promo code (optional)" className="form-control" style={{ maxWidth: 200, textTransform: 'uppercase' }} />
+                        {PROMO_CODE_INPUT_ENABLED && <Tag size={13} color="var(--on-muted)" />}
+                        {PROMO_CODE_INPUT_ENABLED && <input type="text" value={subPromoCode} onChange={(e) => setSubPromoCode(e.target.value)} placeholder="Promo code (optional)" className="form-control" style={{ maxWidth: 200, textTransform: 'uppercase' }} />}
                         <button onClick={handleAdminSubscribe} disabled={busy || !subPlanId} className="btn btn-primary btn-sm" style={{ borderRadius: 0 }}>Subscribe</button>
                       </div>
                     </>

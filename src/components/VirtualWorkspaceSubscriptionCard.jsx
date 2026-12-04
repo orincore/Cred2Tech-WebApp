@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { PROMO_CODE_INPUT_ENABLED } from '../constants/hiddenFeatures';
 import { toast } from 'react-hot-toast';
 import { LayoutGrid, Tag, AlertCircle, Check, ShieldCheck, ArrowUpCircle, ArrowDownCircle, Lock, Gift, Calendar, RefreshCw, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -847,6 +848,7 @@ const VirtualWorkspaceSubscriptionCard = () => {
               </div>
             )}
 
+            {PROMO_CODE_INPUT_ENABLED && (<>
             <label style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 8 }}>Promo code (optional)</label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 18 }}>
               <Tag size={13} strokeWidth={1.75} color="var(--on-muted)" />
@@ -859,6 +861,7 @@ const VirtualWorkspaceSubscriptionCard = () => {
                 style={{ maxWidth: 220, textTransform: 'uppercase', borderRadius: 0 }}
               />
             </div>
+            </>)}
             <p style={{ fontSize: 11.5, color: 'var(--on-muted)', margin: '0 0 14px' }}>
               You'll be charged the plan price plus 18% GST right now as part of authorizing auto-pay (card or UPI), and it renews the same date every month at the same price plus GST. An upgrade charges a prorated amount for your remaining days and raises the mandate in the same step.
             </p>
