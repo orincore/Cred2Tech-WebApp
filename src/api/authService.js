@@ -5,8 +5,8 @@ export const login = async (email, password) => {
   return response.data; // { message, user, token }
 };
 
-export const getMe = async () => {
-  const response = await api.get('/auth/me');
+export const getMe = async (config) => {
+  const response = await api.get('/auth/me', config);
   return response.data; // current user with role and dsa info
 };
 
