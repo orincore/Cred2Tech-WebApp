@@ -12,6 +12,7 @@ import TravelingBorderButton from '../components/TravelingBorderButton';
 import LoginScanApproval from '../components/LoginScanApproval';
 import { viewTransitionNavigate } from '../lib/viewTransitionNavigate';
 import InstallAppButton from '../components/InstallAppButton';
+import { peekReturnTo, clearReturnTo } from '../utils/returnTo';
 
 const LoginPage = () => {
   const { login, applyTrustedDeviceLogin, isAuthenticated } = useAuth();
@@ -35,9 +36,12 @@ const LoginPage = () => {
   // state.from set to the page they were trying to reach, send them back
   // there instead of the dashboard so a shared/bookmarked URL still works
   // after the login detour.
-  const redirectTarget = location.state?.from
-    ? `${location.state.from.pathname}${location.state.from.search || ''}${location.state.from.hash || ''}`
+  // A hard redirect after a mid-session 401 (axiosInstance) cannot carry router state, so it leaves the target in sessionStorage.
+  const [returnFrom] = useState(() => location.state?.from || peekReturnTo());
+  const redirectTarget = returnFrom
+    ? `${returnFrom.pathname}${returnFrom.search || ''}${returnFrom.hash || ''}`
     : '/';
+  useEffect(() => { if (isAuthenticated) clearReturnTo(); }, [isAuthenticated]);
 
   if (isAuthenticated) return <Navigate to={redirectTarget} replace />;
 
@@ -68,7 +72,7 @@ const LoginPage = () => {
         return;
       }
       if (result.mfaSetupRequired) {
-        navigate('/mfa-setup', { replace: true, state: { setupToken: result.setupToken, from: location.state?.from } });
+        navigate('/mfa-setup', { replace: true, state: { setupToken: result.setupToken, from: returnFrom } });
         return;
       }
       navigate('/mfa-challenge', {
@@ -77,7 +81,7 @@ const LoginPage = () => {
           challengeToken: result.challengeToken,
           methods: result.methods,
           recoveryOptions: result.recoveryOptions,
-          from: location.state?.from,
+          from: returnFrom,
         },
       });
     } catch (err) {

@@ -124,7 +124,10 @@ export const AuthProvider = ({ children }) => {
     for (const delay of delaysMs) {
       if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
       try {
-        const userData = await getMe();
+        // skipAuthRedirect: a dead token is handled right below (cleared, "not signed in"), which lets ProtectedRoute send the
+        // person to /login WITH the page they wanted. The shared interceptor's hard redirect would drop that page, and would
+        // throw people opening an e-mail/SMS link (reset password, consent, ITR/GST authorisation) off the link entirely.
+        const userData = await getMe({ skipAuthRedirect: true });
         const finalUser = normalizeUser(userData);
         setToken(storedToken);
         setUser(finalUser);

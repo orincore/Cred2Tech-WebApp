@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { getApiBaseUrl } from '../lib/apiBase';
 import { isPwa } from '../lib/isPwa';
+import { isPublicPath, rememberReturnTo } from '../utils/returnTo';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
@@ -115,7 +116,14 @@ api.interceptors.response.use(
       localStorage.removeItem('user');
       localStorage.removeItem('roleName');
       const loginPath = isMsmeSession ? '/msme/login' : '/login';
+      // A page opened from an e-mail/SMS link (consent, ITR/GST authorisation, password reset...) works with no session, so a dead
+      // token left in the browser must never throw the person to the login page and lose the link they came for.
+      if (isPublicPath(window.location.pathname)) {
+        return Promise.reject(error);
+      }
       if (window.location.pathname !== loginPath) {
+        // Remember where they were going so signing in again brings them back to it rather than the home page.
+        if (!isMsmeSession) rememberReturnTo(window.location);
         window.location.href = loginPath;
       }
     }
