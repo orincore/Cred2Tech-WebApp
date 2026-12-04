@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { PROMO_CODE_INPUT_ENABLED } from '../constants/hiddenFeatures';
 import { toast } from 'react-hot-toast';
 import {
   Wallet, ArrowUpCircle, ArrowDownCircle, Search, SlidersHorizontal,
@@ -404,6 +405,7 @@ const RechargeModal = ({ onClose, onSuccess }) => {
             </p>
           )}
 
+          {PROMO_CODE_INPUT_ENABLED && (
           <div style={{ marginTop: 14 }}>
             <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--on-muted)', marginBottom: 6, display: 'block' }}>Promo code (optional)</label>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -438,6 +440,7 @@ const RechargeModal = ({ onClose, onSuccess }) => {
               <p style={{ color: 'var(--success)', fontSize: 11, marginTop: 6 }}>Promo code applied - you save ₹{Number(preview.discount_amount_inr || 0).toLocaleString('en-IN')}!</p>
             )}
           </div>
+          )}
 
           {isFreebieMode ? (
             <div style={{ marginTop: 16, background: 'var(--success-bg, var(--bg))', border: '1px solid var(--success)', padding: 14, textAlign: 'center' }}>

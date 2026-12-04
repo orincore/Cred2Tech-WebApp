@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PROMO_CODE_INPUT_ENABLED } from '../constants/hiddenFeatures';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -256,6 +257,7 @@ const MsmePaymentGate = ({ children }) => {
             </motion.div>
           )}
 
+          {PROMO_CODE_INPUT_ENABLED && (
           <div style={{ maxWidth: 300, margin: '0 auto 20px', textAlign: 'left' }}>
             <div style={{ display: 'flex', gap: 8 }}>
               <input
@@ -284,6 +286,7 @@ const MsmePaymentGate = ({ children }) => {
             {promoError && <p style={{ color: 'var(--error)', fontSize: 11, marginTop: 6 }}>{promoError}</p>}
             {paymentConfig?.promo_valid && <p style={{ color: 'var(--success)', fontSize: 11, marginTop: 6 }}>Promo code applied!</p>}
           </div>
+          )}
 
           <button
             onClick={handlePayment}
