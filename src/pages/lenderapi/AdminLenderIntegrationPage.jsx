@@ -184,6 +184,7 @@ function LoginsCard({ d }) {
   const send = async (name, email) => {
     const r = await act(() => lenderApiAdmin.inviteLogin(d.id, { name, email }));
     if (r && r.invite_sent === false) toast.error('The login was created but the e-mail could not be sent. Try "Send link again".');
+    else if (r && r.linked_existing) toast.success(`${email} already had a login: lender access was added to it and a notice was sent. They sign in as usual and choose "Lender".`);
     else if (r) toast.success(`Set-password link sent to ${email}`);
     return !!r;
   };
@@ -200,7 +201,7 @@ function LoginsCard({ d }) {
                 <td style={td}>{u.name}</td><td style={td}>{u.email}</td><td style={td}>{u.role === 'LENDER_API_ADMIN' ? 'Administrator' : 'Read-only'}</td>
                 <td style={td}>{u.last_login_at ? dt(u.last_login_at) : 'Not yet'}</td>
                 <td style={td}>{!u.last_login_at && u.role === 'LENDER_API_ADMIN' && (
-                  <ActionsCell><button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => send(u.name, u.email)}>Send link again</button></ActionsCell>
+                  <ActionsCell><button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => send(u.name, u.email)}>{u.shared_login ? 'Send notice again' : 'Send link again'}</button></ActionsCell>
                 )}</td>
               </tr>
             ))}

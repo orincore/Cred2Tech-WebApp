@@ -104,6 +104,7 @@ function NewIntegrationModal({ onClose, onCreated }) {
       });
       if (made.invite_error) toast.error(`Integration created, but the login invitation failed: ${made.invite_error}`);
       else if (made.invite_sent === false) toast.error('Integration created, but the invitation e-mail could not be sent. Use "Send link again" on its page.');
+      else if (made.invite_sent && made.linked_existing) toast.success(`${loginEmail.trim()} already had a login: lender access was added to it and a notice was sent. No new password is needed.`);
       else if (made.invite_sent) toast.success(`Set-password link sent to ${loginEmail.trim()}`);
       onCreated(made);
     }

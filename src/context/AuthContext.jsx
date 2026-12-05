@@ -4,6 +4,7 @@ import { login as loginApi, getMe, updateTourFlag as updateTourFlagApi } from '.
 import * as mfaApi from '../api/mfaService';
 import api, { setSuppressAuthRedirect } from '../api/axiosInstance';
 import { isPwa } from '../lib/isPwa';
+import ChooseAccess from '../components/auth/ChooseAccess';
 
 const AuthContext = createContext(null);
 
@@ -83,6 +84,7 @@ const normalizeUser = (rawUser) => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [accessChoice, setAccessChoice] = useState(null);   // the person's accesses, set only when there is more than one to choose from
   const [token, setToken] = useState(() => localStorage.getItem('token') || getCookie('cred2tech_token'));
   const [isLoading, setIsLoading] = useState(true);
   // True the instant the liveness poll (below) finds this exact session was
@@ -195,8 +197,30 @@ export const AuthProvider = ({ children }) => {
     // callers use for their own immediate post-login redirect.
     getMe().then((full) => setUser(normalizeUser(full))).catch(() => {});
 
+    // One e-mail and password can hold several kinds of access (sourcing partner, lender, ESR API client ...). Only then is the chooser shown;
+    // an account with a single access (the normal case) goes straight in. A failure here must never block a login.
+    api.get('/auth/accesses').then((r) => {
+      const list = (r.data && r.data.accesses) || [];
+      if (list.length > 1) setAccessChoice(list);
+    }).catch(() => {});
+
     return finalUser;
   }, []);
+
+  // Continue as the access the person picked: a fresh session for it, then a clean start so nothing from the other access is left on screen.
+  const chooseAccess = useCallback(async (userId) => {
+    const current = (accessChoice || []).find((a) => a.current);
+    if (current && current.user_id === userId) { setAccessChoice(null); return; }
+    try {
+      const { data } = await api.post('/auth/switch-access', { user_id: userId });
+      localStorage.setItem('token', data.token);
+      localStorage.removeItem('roleName');
+      setCookie('cred2tech_token', data.token, 7);
+      window.location.assign('/');
+    } catch (err) {
+      toast.error(err?.response?.data?.error || 'Could not open that access. Try again.');
+    }
+  }, [accessChoice]);
 
   // Every staff/DSA/admin account now requires MFA, so this never returns a
   // logged-in user directly anymore — it returns either an mfaRequired
@@ -379,7 +403,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {accessChoice && token
+        ? <ChooseAccess accesses={accessChoice} onChoose={chooseAccess} onSignOut={() => { setAccessChoice(null); logout(); }} />
+        : children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {
