@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, LogOut, Search, ChevronUp, MoreHorizontal, MessageSquarePlus, Sun, Moon } from 'lucide-react';
+import { ArrowLeftRight, LogOut, Search, ChevronUp, MessageSquarePlus, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { NAV_ITEMS } from '../../constants/navItems';
 import { FEEDBACK_SUBMITTER_ROLES, API_CLIENT_ROLES } from '../../constants/roles';
 import useEsrApiFeatures from '../../hooks/useEsrApiFeatures';
 import Badge from '../ui/Badge';
+import ConfirmModal from '../ui/ConfirmModal';
 import { getInitials } from '../../utils/helpers';
 import Logo from '../Logo';
 import PoweredBy from '../PoweredBy';
@@ -30,6 +31,7 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
   const navigate = useNavigate();
   const location = useLocation();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const canSubmitFeedback = FEEDBACK_SUBMITTER_ROLES.includes(user?.role);
 
   const handleLogout = () => {
@@ -382,7 +384,30 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
             {user?.email || 'user@cred2tech.com'}
           </p>
         </div>
-        <MoreHorizontal size={16} color="#94a3b8" style={{ flexShrink: 0 }} />
+        {/* Logout: one confirmation, then sign out. Stops the click so it does not also open the profile. */}
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); setShowLogoutConfirm(true); }}
+          title="Logout"
+          aria-label="Logout"
+          style={{
+            width: 30,
+            height: 30,
+            background: 'transparent',
+            border: '1px solid transparent',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            color: 'var(--on-muted)',
+            transition: 'all 0.15s ease',
+            flexShrink: 0,
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface)'; e.currentTarget.style.color = 'var(--error)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--on-muted)'; }}
+        >
+          <LogOut size={15} />
+        </button>
       </div>
       {accessCount > 1 && (
         <button type="button" onClick={openAccessSwitcher} className="btn btn-secondary btn-sm"
@@ -392,6 +417,16 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
       )}
       <PoweredBy inline align="left" style={{ padding: '10px 20px 14px', borderTop: '1px solid var(--sidebar-border)', color: 'var(--on-muted)' }} />
       </div>
+      <ConfirmModal
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={() => { setShowLogoutConfirm(false); handleLogout(); }}
+        title="Confirm Logout"
+        message="Are you sure you want to logout? You will need to sign in again to access your account."
+        confirmLabel="Logout"
+        cancelLabel="Cancel"
+        danger
+      />
       {canSubmitFeedback && (
         <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} />
       )}
