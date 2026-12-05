@@ -200,7 +200,7 @@ const RequestCard = ({ r }) => {
                 color: r.success ? 'var(--on-muted)' : 'var(--error)',
                 border: `1px solid ${r.success ? 'var(--outline)' : 'var(--error)'}`,
               }}>
-                {r.success ? 'No error: the vendor accepted this request.' : (r.error_message || 'The vendor gave no message.')}
+                {r.success ? 'No error: the vendor accepted this request.' : (r.error_message || `No message was kept for this call${r.http_status ? ` (HTTP ${r.http_status})` : ''}: it was recorded before vendor messages were stored.`)}
               </div>
             )}
           </div>
@@ -467,7 +467,8 @@ const SuperadminApiLogsPage = () => {
 
   // Filters
   const [filters, setFilters] = useState({
-    page: 1, limit: 50, org_id: 'all', status: '', api_code: '', vendor: '', environment: '',
+    // Production by default: newer test calls from the dev server or a laptop would otherwise sit above production's own logs.
+    page: 1, limit: 50, org_id: 'all', status: '', api_code: '', vendor: '', environment: 'production',
     date_from: '', date_to: '', search: '', case_id: '', sort_by: 'timestamp', sort_dir: 'desc',
   });
   const [totalPages, setTotalPages] = useState(1);
@@ -609,12 +610,12 @@ const SuperadminApiLogsPage = () => {
 
   const hasError = (l) => !!l.error_message || l.status === 'FAILED' || l.status === 'REFUNDED' || String(l.status || '').startsWith('BLOCKED');
 
-  const hasActiveFilters = search || filters.case_id || filters.api_code || filters.status || filters.vendor || filters.environment || filters.date_from || filters.date_to || filters.org_id !== 'all';
+  const hasActiveFilters = search || filters.case_id || filters.api_code || filters.status || filters.vendor || filters.environment !== 'production' || filters.date_from || filters.date_to || filters.org_id !== 'all';
 
   const clearAllFilters = () => {
     setSearch('');
     setCaseSearch('');
-    setFilters((f) => ({ ...f, org_id: 'all', api_code: '', status: '', vendor: '', environment: '', date_from: '', date_to: '', search: '', case_id: '', page: 1 }));
+    setFilters((f) => ({ ...f, org_id: 'all', api_code: '', status: '', vendor: '', environment: 'production', date_from: '', date_to: '', search: '', case_id: '', page: 1 }));
   };
 
   return (
