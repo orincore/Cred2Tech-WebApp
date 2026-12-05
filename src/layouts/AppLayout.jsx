@@ -3,6 +3,7 @@ import { Outlet, useLocation, matchPath } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import MsmeSidebar from '../components/layout/MsmeSidebar';
+import ConfirmModal from '../components/ui/ConfirmModal';
 import VirtualWorkspaceGraceBanner from '../components/VirtualWorkspaceGraceBanner';
 import LowWalletBalanceBanner from '../components/LowWalletBalanceBanner';
 import StorageBanner from '../components/storage/StorageBanner';
@@ -53,6 +54,8 @@ const AppLayout = () => {
     localStorage.removeItem('roleName');
     window.location.href = '/msme/login';
   };
+  // The sidebar's Logout button only asks; signing out happens once the person confirms.
+  const [showMsmeLogoutConfirm, setShowMsmeLogoutConfirm] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
@@ -116,7 +119,7 @@ const AppLayout = () => {
           showMobile={showMobileSidebar}
           onClose={() => setShowMobileSidebar(false)}
           user={user}
-          onLogout={msmeLogout}
+          onLogout={() => setShowMsmeLogoutConfirm(true)}
           hiddenPaths={tabPaths}
         />
       ) : (
@@ -277,6 +280,19 @@ const AppLayout = () => {
       <Toaster position="top-right" toastOptions={TOAST_OPTIONS} />
       {/* Reports device facts + active seconds for the Super Admin Device Analytics page. Renders nothing. */}
       <UsageTracker />
+      {isMsme && (
+        <ConfirmModal
+          isOpen={showMsmeLogoutConfirm}
+          onClose={() => setShowMsmeLogoutConfirm(false)}
+          onConfirm={() => { setShowMsmeLogoutConfirm(false); msmeLogout(); }}
+          title="Confirm Logout"
+          message="Are you sure you want to logout? You will need to sign in again to access your account."
+          confirmLabel="Logout"
+          cancelLabel="Cancel"
+          danger
+        />
+      )}
+
       {tabs && <MobileTabBar tabs={tabs} hideOn={TAB_BAR_HIDDEN_ON} moreActive={showMobileSidebar} onMore={() => setShowMobileSidebar(true)} />}
       {/* First-time app-shell walkthrough — PageTour itself already gates on
           DSA_ADMIN/DSA_MEMBER/SUB_DSA (see DSA_TOUR_ROLES), so this never
