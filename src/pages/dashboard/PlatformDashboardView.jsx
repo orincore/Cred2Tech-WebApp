@@ -4,6 +4,7 @@ import { Building2, Users, Activity, Banknote, ShieldCheck, Inbox } from 'lucide
 import { motion } from 'framer-motion';
 import StatCard from '../../components/ui/StatCard';
 import SectionCard from '../../components/ui/SectionCard';
+import FrequentShortcuts from '../../components/dashboard/FrequentShortcuts';
 import StageBar from '../../components/ui/StageBar';
 import TableSkeleton from '../../components/ui/TableSkeleton';
 import EmptyState from '../../components/ui/EmptyState';
@@ -44,6 +45,7 @@ const PlatformDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 20 }}>
+      <FrequentShortcuts isMobile={isMobile} />
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: isMobile ? 8 : 16 }}>
         {(kpis || Array.from({ length: 4 })).map((k, i) => (
           <motion.div key={k?.title || i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: i * 0.05 }}>

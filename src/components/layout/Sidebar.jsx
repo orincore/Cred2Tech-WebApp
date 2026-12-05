@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { NAV_ITEMS } from '../../constants/navItems';
 import { FEEDBACK_SUBMITTER_ROLES, API_CLIENT_ROLES } from '../../constants/roles';
 import useEsrApiFeatures from '../../hooks/useEsrApiFeatures';
+import { recordNavUsage } from '../../utils/navUsage';
 import Badge from '../ui/Badge';
 import { getInitials } from '../../utils/helpers';
 import Logo from '../Logo';
@@ -295,7 +296,7 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
               key={item.id}
               to={item.path}
               end={item.path === '/' || hasSiblingSubRoute}
-              onClick={item.disabled ? (e) => e.preventDefault() : handleLinkClick}
+              onClick={item.disabled ? (e) => e.preventDefault() : () => { recordNavUsage(user?.id, item.id); handleLinkClick(); }}
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
               style={{
                 opacity: item.disabled ? 0.45 : 1,
