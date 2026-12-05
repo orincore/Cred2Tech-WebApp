@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, LogOut, Search, ChevronUp, MessageSquarePlus, Sun, Moon, Users } from 'lucide-react';
+import { ArrowLeftRight, LogOut, Search, ChevronUp, MessageSquarePlus, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { NAV_ITEMS } from '../../constants/navItems';
@@ -8,7 +8,7 @@ import { FEEDBACK_SUBMITTER_ROLES, API_CLIENT_ROLES } from '../../constants/role
 import useEsrApiFeatures from '../../hooks/useEsrApiFeatures';
 import Badge from '../ui/Badge';
 import ConfirmModal from '../ui/ConfirmModal';
-import SavedAccountsModal from '../auth/SavedAccountsModal';
+import AccountSwitcherMenu from '../auth/AccountSwitcherMenu';
 import { getInitials } from '../../utils/helpers';
 import Logo from '../Logo';
 import PoweredBy from '../PoweredBy';
@@ -35,7 +35,6 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const canSubmitFeedback = FEEDBACK_SUBMITTER_ROLES.includes(user?.role);
 
-  const [showAccounts, setShowAccounts] = useState(false);
   // The account that would take over when this one signs out (the first other saved account), named in the confirmation.
   const nextAccount = (savedAccounts || []).find((a) => !user || String(a.id) !== String(user.id)) || null;
 
@@ -44,7 +43,7 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
     const outcome = await logoutCurrentAccount();
     if (outcome === 'signed_out') navigate('/login');
   };
-  const handleLogoutAll = () => { setShowAccounts(false); logout(); navigate('/login'); };
+  const handleLogoutAll = () => { logout(); navigate('/login'); };
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -347,6 +346,7 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
         alignItems: 'center',
         gap: 12,
         cursor: 'pointer',
+        position: 'relative',
       }}
       onClick={() => navigate('/profile')}
       title="View profile"
@@ -391,6 +391,8 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
             {user?.email || 'user@cred2tech.com'}
           </p>
         </div>
+        {/* Switch account: a menu above the profile (its own clicks never open the profile). */}
+        {(canSaveCurrentAccount || (savedAccounts || []).length > 0) && <AccountSwitcherMenu onLogoutAll={handleLogoutAll} />}
         {/* Logout: one confirmation, then sign out. Stops the click so it does not also open the profile. */}
         <button
           type="button"
@@ -422,15 +424,8 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
           <ArrowLeftRight size={14} aria-hidden="true" /> Switch account
         </button>
       )}
-      {canSaveCurrentAccount && (
-        <button type="button" onClick={() => setShowAccounts(true)} className="btn btn-secondary btn-sm" data-tour="sidebar-accounts"
-          style={{ margin: '0 20px 12px', width: 'calc(100% - 40px)', display: 'inline-flex', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
-          <Users size={14} aria-hidden="true" /> {savedAccounts && savedAccounts.length > 1 ? `Accounts (${savedAccounts.length})` : 'Accounts'}
-        </button>
-      )}
       <PoweredBy inline align="left" style={{ padding: '10px 20px 14px', borderTop: '1px solid var(--sidebar-border)', color: 'var(--on-muted)' }} />
       </div>
-      <SavedAccountsModal isOpen={showAccounts} onClose={() => setShowAccounts(false)} onLogoutAll={handleLogoutAll} />
       <ConfirmModal
         isOpen={showLogoutConfirm}
         onClose={() => setShowLogoutConfirm(false)}
