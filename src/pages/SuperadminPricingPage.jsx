@@ -257,6 +257,17 @@ const SuperadminPricingPage = () => {
   // input is currently showing — reset on every startEdit.
   const [scheduleDate, setScheduleDate] = useState(nextMonthFirst());
   const [tab, setTab] = useState('customer'); // 'customer' | 'vendor' | 'discounts' | 'workspace'
+  // Per-endpoint vendor rates (what the vendors' invoices bill), loaded when the Vendor costs tab is opened.
+  const [endpointRates, setEndpointRates] = useState(null);
+  const [showEndpointRates, setShowEndpointRates] = useState(true);
+  useEffect(() => {
+    if (tab !== 'vendor' || endpointRates) return undefined;
+    let live = true;
+    api.get('/admin/vendor-ledger/rate-card')
+      .then((r) => { if (live) setEndpointRates(r.data.endpoints || []); })
+      .catch(() => { if (live) setEndpointRates([]); });
+    return () => { live = false; };
+  }, [tab, endpointRates]);
   const [savingFreeTabs, setSavingFreeTabs] = useState(false);
   const [savingFreeUntil, setSavingFreeUntil] = useState(false);
 
@@ -1008,8 +1019,58 @@ const SuperadminPricingPage = () => {
             <span style={{ fontSize: 12, color: 'var(--on-muted)', fontWeight: 500, flexShrink: 0 }}>{filteredVendorRows.length} APIs</span>
           </div>
           <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--on-muted)' }}>
-            Grouped by vendor. Set each rate so cost tracking stays accurate — ₹0 means it hasn't been set yet.
+            Grouped by vendor, per product. The exact per-endpoint rates the vendors invoice are listed first; the product figures below are what one customer-facing action costs us in total (GST-inclusive). ₹0 means it hasn't been set yet.
           </p>
+        </div>
+
+        {/* Per-endpoint rates: the rates the vendors' own invoices bill, one row per endpoint. These are what the
+            ledger prices every request with, so this list and the Vendor Spend bill always agree. */}
+        <div style={{ padding: isMobile ? '0 16px 8px' : '0 20px 10px' }}>
+          <div style={{ border: '1px solid var(--outline)', background: 'var(--bg-surface)' }}>
+            <button
+              onClick={() => setShowEndpointRates((v) => !v)}
+              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+            >
+              <ChevronDown size={14} style={{ transform: showEndpointRates ? 'none' : 'rotate(-90deg)', transition: 'transform .15s', color: 'var(--on-muted)' }} />
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--on-surface)' }}>Per-endpoint rates (vendor invoice basis)</span>
+              <span style={{ fontSize: 11.5, color: 'var(--on-muted)' }}>{endpointRates ? `${endpointRates.length} endpoints` : ''}</span>
+            </button>
+            {showEndpointRates && (
+              <div style={{ overflowX: 'auto', borderTop: '1px solid var(--outline)' }}>
+                <p style={{ margin: 0, padding: '8px 14px', fontSize: 11.5, color: 'var(--on-muted)' }}>
+                  Vendors bill per endpoint, not per product: a successful request on a billed endpoint is charged at its rate (ex-GST) plus 18% GST; failed requests are never charged. Endpoints marked "not billed" are recorded but cost nothing. "No rate" means the vendor bills it but no rate is set yet.
+                </p>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', color: 'var(--on-muted)', fontSize: 11 }}>
+                      {['Vendor', 'Endpoint', 'Invoice line', 'Rate (ex-GST)', 'GST 18%', 'Per request (incl. GST)'].map((h, i) => (
+                        <th key={h} style={{ padding: '6px 14px', fontWeight: 600, textAlign: i >= 3 ? 'right' : 'left', whiteSpace: 'nowrap' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(endpointRates || []).filter((e) => e.vendor !== 'CRED2TECH').map((e) => (
+                      <tr key={e.key} style={{ borderTop: '1px solid var(--outline)' }}>
+                        <td style={{ padding: '6px 14px', whiteSpace: 'nowrap' }}>{vendorLabel(e.vendor)}</td>
+                        <td style={{ padding: '6px 14px' }}>
+                          <b>{e.operation}</b>
+                          {e.endpoint && <span style={{ display: 'block', fontSize: 10, color: 'var(--on-muted)', fontFamily: 'monospace' }}>{e.method} {e.endpoint}</span>}
+                          {e.note && <span style={{ display: 'block', fontSize: 10, color: '#b45309' }}>{e.note}</span>}
+                        </td>
+                        <td style={{ padding: '6px 14px' }}>{e.invoice_line || <span style={{ color: 'var(--on-muted)' }}>not billed</span>}</td>
+                        <td style={{ padding: '6px 14px', textAlign: 'right' }}>{!e.billed ? '—' : e.rate_ex_gst == null ? <span style={{ color: '#b45309', fontWeight: 600 }}>No rate</span> : inr2(e.rate_ex_gst)}</td>
+                        <td style={{ padding: '6px 14px', textAlign: 'right' }}>{e.rate_ex_gst == null ? '—' : inr2(e.rate_incl_gst - e.rate_ex_gst)}</td>
+                        <td style={{ padding: '6px 14px', textAlign: 'right', fontWeight: 600 }}>{e.rate_incl_gst == null ? '—' : inr2(e.rate_incl_gst)}</td>
+                      </tr>
+                    ))}
+                    {endpointRates && endpointRates.length === 0 && (
+                      <tr><td colSpan={6} style={{ padding: 12, color: 'var(--on-muted)' }}>No endpoint rates available.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
 
         {vendorCostGroups.map(({ vendor, rows }) => (

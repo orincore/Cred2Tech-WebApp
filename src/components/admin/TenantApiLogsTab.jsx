@@ -136,7 +136,7 @@ const TenantApiLogsTab = ({ tenantId }) => {
                     <td style={{ ...td, whiteSpace: 'nowrap' }}>{formatDateTime(l.timestamp)}</td>
                     <td style={{ ...td, fontFamily: 'monospace', fontWeight: 600 }}>{l.case_reference || '—'}</td>
                     <td style={td}>{l.vendor || '—'}</td>
-                    <td style={{ ...td, fontFamily: 'monospace', fontSize: 11, fontWeight: 600, wordBreak: 'break-word' }}>{l.api_code}</td>
+                    <td style={{ ...td, fontFamily: 'monospace', fontSize: 11, fontWeight: 600, wordBreak: 'break-word' }}>{l.api_label || l.api_code}</td>
                     <td style={td}>
                       <span style={{ background: st.bg, color: st.color, padding: '3px 8px', fontSize: 10, fontWeight: 800, whiteSpace: 'nowrap' }}>{l.status}</span>
                     </td>

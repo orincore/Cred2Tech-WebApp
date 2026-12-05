@@ -156,6 +156,13 @@ export const NAV_ITEMS = [
     roles: ['SUPER_ADMIN'],
   },
   {
+    id: 'admin-vendor-hits',
+    label: 'API Hits',
+    path: '/admin/vendor-hits',
+    icon: BarChart3,
+    roles: ['SUPER_ADMIN'],
+  },
+  {
     id: 'admin-esr-api',
     label: 'ESR API Clients',
     path: '/admin/esr-api',

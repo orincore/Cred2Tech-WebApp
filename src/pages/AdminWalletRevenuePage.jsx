@@ -1666,6 +1666,65 @@ const AdminWalletRevenuePage = () => {
                         )}
                       </Section>
 
+                      {/* The bill the way each vendor invoices it: per endpoint, quantity x rate (ex-GST), GST on top. */}
+                      {vs.statement && vs.statement.vendors.length > 0 && (
+                        <Section
+                          title="Vendor bill by endpoint"
+                          hint="What each vendor bills, endpoint by endpoint, in their own invoice format: successful requests x the rate (ex-GST), GST 18% added per line. Failed requests are listed but never charged. A vendor invoice on file for this month is compared line by line."
+                        >
+                          {vs.statement.vendors.map((v) => {
+                            const rec = v.reconciliation;
+                            const epRows = (v.endpoints || []).map((e) => ({ ...e, key: `${e.operation}|${e.endpoint}|${e.invoice_line}|${e.rate_ex_gst}` }));
+                            const t = epRows.reduce((a, e) => ({ s: a.s + e.success_calls, f: a.f + e.failed_calls, q: a.q + e.billed_qty }), { s: 0, f: 0, q: 0 });
+                            return (
+                              <div key={v.vendor} style={{ marginBottom: 14 }}>
+                                <div style={{ padding: '8px 14px', background: 'var(--surface)', borderBottom: '1px solid var(--outline)', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 14 }}>
+                                  <b style={{ fontSize: 13 }}>{vendorSpendVendorLabel(v.vendor)}</b>
+                                  <span style={{ fontSize: 12, color: 'var(--on-muted)' }}>Subtotal {inr(v.sub_total)} · GST {inr(v.gst_amount)} · <b style={{ color: 'var(--on-surface)' }}>Total {inr(v.total)}</b></span>
+                                  {v.unpriced_calls > 0 && <span style={{ fontSize: 11, fontWeight: 700, color: '#b45309' }}>{num(v.unpriced_calls)} successful call(s) have no rate yet</span>}
+                                  {v.legacy_rows > 0 && <span style={{ fontSize: 11, color: 'var(--on-muted)' }}>{num(v.legacy_rows)} earlier request(s) were recorded before per-endpoint billing and are not in this bill</span>}
+                                </div>
+                                <Grid
+                                  filterable={false}
+                                  cols={[
+                                    { key: 'endpoint', label: 'Endpoint', sort: (r) => r.operation, render: (r) => (<span><b>{r.operation}</b><span style={{ display: 'block', fontSize: 10, color: 'var(--on-muted)', fontFamily: 'monospace' }}>{r.endpoint}</span></span>) },
+                                    { key: 'invoice_line', label: 'Invoice line', sort: (r) => r.invoice_line || '', render: (r) => r.invoice_line || <span style={{ color: 'var(--on-muted)' }}>not billed</span> },
+                                    { key: 'success_calls', label: 'Success', num: true, render: (r) => num(r.success_calls) },
+                                    { key: 'failed_calls', label: 'Failed', num: true, render: (r) => num(r.failed_calls) },
+                                    { key: 'billed_qty', label: 'Billed qty', num: true, render: (r) => num(r.billed_qty) },
+                                    { key: 'rate_ex_gst', label: 'Rate (ex-GST)', num: true, render: (r) => (r.billed_endpoint ? (r.rate_ex_gst == null ? 'no rate' : inr(r.rate_ex_gst)) : '—') },
+                                    { key: 'amount', label: 'Amount', num: true, render: (r) => inr(r.amount) },
+                                    { key: 'gst_amount', label: 'GST 18%', num: true, render: (r) => inr(r.gst_amount) },
+                                    { key: 'total', label: 'Total', num: true, render: (r) => inr(r.total) },
+                                  ]}
+                                  rows={epRows}
+                                  foot={{ endpoint: 'TOTAL', invoice_line: '', success_calls: num(t.s), failed_calls: num(t.f), billed_qty: num(t.q), rate_ex_gst: '', amount: inr(v.sub_total), gst_amount: inr(v.gst_amount), total: inr(v.total) }}
+                                  exportTitle={`${vendorSpendVendorLabel(v.vendor)} bill by endpoint`}
+                                  empty="No requests recorded for this vendor in this period"
+                                />
+                                {rec && rec.has_invoice && (
+                                  <div style={{ padding: '8px 14px', borderTop: '1px solid var(--outline)', fontSize: 12 }}>
+                                    <b>Vendor invoice {rec.invoice_number || ''}</b>: {inr(rec.vendor_total)} · ours {inr(rec.our_total)} ·{' '}
+                                    <b style={{ color: rec.matches ? 'var(--success)' : 'var(--error)' }}>{rec.matches ? 'matches' : `difference ${inr(rec.total_diff)}`}</b>
+                                    {!rec.matches && rec.variances.length > 0 && (
+                                      <ul style={{ margin: '6px 0 0', paddingLeft: 18, color: 'var(--on-muted)' }}>
+                                        {rec.variances.map((x) => (
+                                          <li key={x.invoice_line}>
+                                            <b style={{ color: 'var(--on-surface)' }}>{x.invoice_line}</b>: ours {num(x.our_qty)} vs vendor {num(x.vendor_qty)}
+                                            {x.kind === 'NOT_RECORDED_BY_US' && ' (no request of ours is mapped to this line)'}
+                                            {x.kind === 'NOT_ON_VENDOR_INVOICE' && ' (not on the vendor invoice)'}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </Section>
+                      )}
+
                       <Section
                         title="Spend by API"
                         hint="Every API we were charged for — plus ones we called at no vendor cost — by vendor. Cost is success-only; failed calls shown too. Unit cost is the current GST-inclusive vendor rate. Sort any column; filter by vendor or API."
@@ -1716,7 +1775,7 @@ const AdminWalletRevenuePage = () => {
                       </Section>
 
                       <div style={{ fontSize: 11, color: 'var(--on-muted)', lineHeight: 1.6, marginTop: 8 }}>
-                        <b>How this is counted.</b> Every call is shown (successful and failed), but only <b>successful</b> calls are billed — failed, refunded and blocked calls are not a charge. Each successful call is valued at the current vendor rate (<code>vendor_cost</code>, GST-inclusive); there is no per-call historical price snapshot, so a past call is valued at today's rate. The 18% GST is a recoverable input tax credit, reported separately from the GST we collect on sales. Headline figures use the page period {vs.period?.label} ({vs.period?.from} → {vs.period?.to}, IST); the Spend by API table can be narrowed to its own range above.
+                        <b>How this is counted.</b> Every call is shown (successful and failed), but only <b>successful</b> calls are billed — failed, refunded and blocked calls are not a charge. Since the per-endpoint billing change, each request is priced at the vendor's invoice rate for its endpoint (ex-GST, GST 18% added per line) and that rate is stamped on the request, so a later price change never rewrites an earlier month — see <b>Vendor bill by endpoint</b>, which follows the vendor's own invoice. The older <b>Spend by API</b> table below still values each product at today's <code>vendor_cost</code> (GST-inclusive). The 18% GST is a recoverable input tax credit, reported separately from the GST we collect on sales. Headline figures use the page period {vs.period?.label} ({vs.period?.from} → {vs.period?.to}, IST); the Spend by API table can be narrowed to its own range above.
                       </div>
                     </>
                   );

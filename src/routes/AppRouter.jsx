@@ -48,6 +48,7 @@ const AdminSubscriptionPlansPage = lazy(() => import('../pages/AdminSubscription
 const SuperadminWalletManager = lazy(() => import('../pages/SuperadminWalletManager'));
 const SuperadminWalletDetail = lazy(() => import('../pages/SuperadminWalletDetail'));
 const SuperadminApiLogsPage = lazy(() => import('../pages/SuperadminApiLogsPage'));
+const SuperadminVendorHitsPage = lazy(() => import('../pages/SuperadminVendorHitsPage'));
 // ESR Public API: the client's own dashboard and the Super Admin console
 const EsrApiPortalPage = lazy(() => import('../pages/esrapi/EsrApiPortalPage'));
 const EsrApiProfilePage = lazy(() => import('../pages/esrapi/EsrApiProfilePage'));
@@ -319,6 +320,9 @@ const AppRouter = () => (
             } />
             <Route path="/admin/logs" element={
                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><SuperadminApiLogsPage /></ProtectedRoute>
+            } />
+            <Route path="/admin/vendor-hits" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><SuperadminVendorHitsPage /></ProtectedRoute>
             } />
             <Route path="/admin/esr-api" element={
                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminEsrApiPage /></ProtectedRoute>
