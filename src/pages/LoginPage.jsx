@@ -271,7 +271,7 @@ const LoginPage = () => {
                     onKeyDown={handleKeyDown}
                     placeholder="name@company.com"
                     autoComplete="username"
-                    className="form-control"
+                    className="form-control login-faint-placeholder"
                   />
                 </div>
               </div>
@@ -298,9 +298,9 @@ const LoginPage = () => {
                     value={password}
                     onChange={e => { setPassword(e.target.value); setApiError(''); }}
                     onKeyDown={handleKeyDown}
-                    placeholder="Enter your password"
+                    placeholder="••••••••"
                     autoComplete="current-password"
-                    className="form-control"
+                    className="form-control login-faint-placeholder"
                     style={{ paddingRight: 28 }}
                   />
                   <button

@@ -435,6 +435,9 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 
 .form-control::placeholder { color: var(--text-tertiary); font-weight: 400; }
 
+/* Sign-in fields: a clearly faded hint, so the dots in the password box never look like something already typed. */
+.form-control.login-faint-placeholder::placeholder { color: var(--text-tertiary); opacity: 0.4; }
+
 .form-control.error-input { border-bottom-color: var(--error); }
 .form-control.error-input:focus { border-bottom-color: var(--error); }
 
