@@ -93,7 +93,14 @@ const ItrAnalyticsForm = ({
     // Only a real provider failure on an actual pull should trigger this one.
     usePhaseTransition(livePull ? phase : null, {
         COMPLETED: () => toast.success('ITR analytics ready!'),
-        FAILED: () => { if (!livePull?.is_auth_link_request) toast.error('ITR analytics processing failed at provider'); },
+        FAILED: () => {
+            if (livePull?.is_auth_link_request) return;
+            // The server names the real reason when it knows it (e.g. wrong ITR portal username or password); otherwise the generic line.
+            const reason = livePull?.label;
+            const generic = !reason || reason === 'ITR analytics failed' || reason === 'Request cancelled';
+            if (generic) toast.error('ITR analytics processing failed at provider');
+            else toast.error(reason, { duration: 8000 });
+        },
     });
 
     // Hand the finished payload up once it exists — also covers the case where
