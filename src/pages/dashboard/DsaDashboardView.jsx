@@ -120,8 +120,8 @@ const DsaDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
         })}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : `1fr ${isTablet ? '280px' : '320px'}`, gap: isMobile ? 10 : 20, alignItems: 'start' }}>
-        <div data-tour="dsa-cases-table">
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : `minmax(0, 1fr) ${isTablet ? '280px' : '320px'}`, gap: isMobile ? 10 : 20, alignItems: 'start' }}>
+        <div data-tour="dsa-cases-table" style={{ minWidth: 0 }}>
         <SectionCard
           title="Cases"
           subtitle="Your pipeline this period"
@@ -141,11 +141,11 @@ const DsaDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
             <EmptyState icon={Inbox} title="No cases yet" description="No cases were created in this period." />
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', minWidth: isMobile ? 560 : '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ background: 'var(--bg)', borderBottom: '1px solid var(--outline)' }}>
                     {['Case', 'Customer', 'Lender', 'Amount', 'Stage'].map((h) => (
-                      <th key={h} style={{ padding: '10px 20px', fontSize: 10, fontWeight: 800, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', textAlign: 'left' }}>{h}</th>
+                      <th key={h} style={{ padding: isMobile ? '8px 6px' : '10px 20px', fontSize: 10, fontWeight: 800, color: 'var(--on-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', textAlign: 'left' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -160,11 +160,11 @@ const DsaDashboardView = ({ period, refreshKey, isMobile, isTablet }) => {
                       style={{ cursor: c.case_id ? 'pointer' : 'default', borderBottom: '1px solid var(--outline)' }}
                       whileHover={{ backgroundColor: 'var(--surface-low)' }}
                     >
-                      <td style={{ padding: '12px 20px', fontSize: 12, fontWeight: 600, color: 'var(--on-surface)' }}>{c.case_ref || c.case_id}</td>
-                      <td style={{ padding: '12px 20px', fontSize: 13, color: 'var(--on-surface)' }}>{c.customer_name || '—'}</td>
-                      <td style={{ padding: '12px 20px', fontSize: 12, color: 'var(--on-muted)' }}>{c.lender || '—'}</td>
-                      <td style={{ padding: '12px 20px', fontSize: 13, fontWeight: 600, color: 'var(--on-surface)' }}>{formatCompactINR(c.applied_amount)}</td>
-                      <td style={{ padding: '12px 20px' }}>
+                      <td style={{ padding: isMobile ? '10px 6px' : '12px 20px', fontSize: isMobile ? 11 : 12, fontWeight: 600, color: 'var(--on-surface)', overflowWrap: 'anywhere' }}>{c.case_ref || c.case_id}</td>
+                      <td style={{ padding: isMobile ? '10px 6px' : '12px 20px', fontSize: isMobile ? 12 : 13, color: 'var(--on-surface)', overflowWrap: 'anywhere' }}>{c.customer_name || '—'}</td>
+                      <td style={{ padding: isMobile ? '10px 6px' : '12px 20px', fontSize: isMobile ? 11 : 12, color: 'var(--on-muted)', overflowWrap: 'anywhere' }}>{c.lender || '—'}</td>
+                      <td style={{ padding: isMobile ? '10px 6px' : '12px 20px', fontSize: isMobile ? 12 : 13, fontWeight: 600, color: 'var(--on-surface)', whiteSpace: 'nowrap' }}>{formatCompactINR(c.applied_amount)}</td>
+                      <td style={{ padding: isMobile ? '10px 6px' : '12px 20px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 0, color: stageColor(c.stage), background: `${stageColor(c.stage)}18` }}>
                             {c.stage ? (CASE_STAGE_LABELS[c.stage] || formatStatusLabel(c.stage)) : '—'}
