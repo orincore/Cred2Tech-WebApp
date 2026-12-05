@@ -350,6 +350,15 @@ export const NAV_ITEMS = [
   { id: 'esr-docs', label: 'API docs', path: '/esr-api/docs', icon: BookOpen, roles: ['API_CLIENT_ADMIN', 'API_CLIENT_MEMBER'] },
   { id: 'esr-playground', label: 'Playground', path: '/esr-api/playground', icon: Play, roles: ['API_CLIENT_ADMIN', 'API_CLIENT_MEMBER'] },
 
+  // Lender teams: their own integration dashboard (/lender-api)
+  { id: 'lender-overview', label: 'Overview', path: '/lender-api', icon: LayoutDashboard, roles: ['LENDER_API_ADMIN', 'LENDER_API_MEMBER'] },
+  { id: 'lender-access', label: 'Keys & IP addresses', path: '/lender-api/access', icon: KeyRound, roles: ['LENDER_API_ADMIN', 'LENDER_API_MEMBER'] },
+  { id: 'lender-words', label: 'Status words', path: '/lender-api/words', icon: Tag, roles: ['LENDER_API_ADMIN', 'LENDER_API_MEMBER'] },
+  { id: 'lender-sandbox', label: 'Test cases', path: '/lender-api/sandbox', icon: Play, roles: ['LENDER_API_ADMIN', 'LENDER_API_MEMBER'] },
+  { id: 'lender-webhooks', label: 'Webhooks', path: '/lender-api/webhooks', icon: Plug, roles: ['LENDER_API_ADMIN', 'LENDER_API_MEMBER'] },
+  { id: 'lender-calls', label: 'Call log', path: '/lender-api/calls', icon: FileSearch, roles: ['LENDER_API_ADMIN', 'LENDER_API_MEMBER'] },
+  { id: 'lender-docs', label: 'API docs', path: '/lender-api/docs', icon: BookOpen, roles: ['LENDER_API_ADMIN', 'LENDER_API_MEMBER'] },
+
   // DSA_MEMBER / Shared Views
   {
     id: 'profile',

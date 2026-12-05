@@ -87,6 +87,8 @@ function NewIntegrationModal({ onClose, onCreated }) {
   const [lenderId, setLenderId] = useState('');
   const [products, setProducts] = useState([]);
   const [mailbox, setMailbox] = useState('');
+  const [loginName, setLoginName] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const free = (lenders.data?.lenders || []).filter((l) => !l.integration_id);
   const toggle = (id) => setProducts((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -95,7 +97,16 @@ function NewIntegrationModal({ onClose, onCreated }) {
     if (!lenderId) { toast.error('Choose the lender.'); return; }
     if (!products.length) { toast.error('Choose at least one product.'); return; }
     setBusy(true);
-    try { onCreated(await lenderApiAdmin.create({ lender_id: lenderId, products, ops_mailbox: mailbox.trim() || undefined })); }
+    try {
+      const made = await lenderApiAdmin.create({
+        lender_id: lenderId, products, ops_mailbox: mailbox.trim() || undefined,
+        login_name: loginName.trim() || undefined, login_email: loginEmail.trim() || undefined,
+      });
+      if (made.invite_error) toast.error(`Integration created, but the login invitation failed: ${made.invite_error}`);
+      else if (made.invite_sent === false) toast.error('Integration created, but the invitation e-mail could not be sent. Use "Send link again" on its page.');
+      else if (made.invite_sent) toast.success(`Set-password link sent to ${loginEmail.trim()}`);
+      onCreated(made);
+    }
     catch (err) { toast.error(apiError(err)); setBusy(false); }
   };
   return (
@@ -119,6 +130,12 @@ function NewIntegrationModal({ onClose, onCreated }) {
           </Field>
           <Field label="Lender operations mailbox" hint="Optional. Where we reach the lender about this integration" htmlFor="li-mail">
             <input id="li-mail" type="email" className="form-control" value={mailbox} onChange={(e) => setMailbox(e.target.value)} />
+          </Field>
+          <Field label="Lender contact's name" htmlFor="li-login-name" hint="The person who will manage the lender's API access">
+            <input id="li-login-name" className="form-control" value={loginName} onChange={(e) => setLoginName(e.target.value)} maxLength={120} required={!!loginEmail.trim()} />
+          </Field>
+          <Field label="Lender contact's e-mail" htmlFor="li-login-email" hint="We send a set-password link here. They then sign in and create their own keys, addresses and webhook. Leave blank to add a login later">
+            <input id="li-login-email" type="email" className="form-control" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required={!!loginName.trim()} />
           </Field>
           <p style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '0 0 12px' }}>It starts in testing: only the lender's sandbox keys work, and no sourcing partner sees it, until you take it live.</p>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>

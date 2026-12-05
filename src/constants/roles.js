@@ -39,6 +39,18 @@ export const ROLES = {
     bg: 'var(--role-dsa-member-bg)',
     description: 'Read-only member of an organisation using the ESR API',
   },
+  LENDER_API_ADMIN: {
+    name: 'Lender API Admin',
+    color: 'var(--role-partner)',
+    bg: 'var(--role-partner-bg)',
+    description: 'Administrator of a lender\'s own API integration dashboard',
+  },
+  LENDER_API_MEMBER: {
+    name: 'Lender API Member',
+    color: 'var(--role-dsa-member)',
+    bg: 'var(--role-dsa-member-bg)',
+    description: 'Read-only member of a lender\'s API integration dashboard',
+  },
   SUB_DSA: {
     name: 'Sub-Sourcing Partner',
     color: 'var(--role-partner)',
@@ -60,6 +72,8 @@ export const ROLE_OPTIONS = [
 // allowedRoles in AppRouter so UnauthorizedPage's auto-redirect never loops.
 // ESR Public API clients (external organisations that call the eligibility API). Their own dashboard lives under /esr-api.
 export const API_CLIENT_ROLES = ['API_CLIENT_ADMIN', 'API_CLIENT_MEMBER'];
+// Lender teams managing their own API integration. Their dashboard lives under /lender-api.
+export const LENDER_API_ROLES = ['LENDER_API_ADMIN', 'LENDER_API_MEMBER'];
 
 export const DASHBOARD_ROLES =['SUPER_ADMIN', 'DSA_ADMIN', 'DSA_MEMBER', 'SUB_DSA', 'DSA', 'ADMIN', 'CRED2TECH_MEMBER'];
 

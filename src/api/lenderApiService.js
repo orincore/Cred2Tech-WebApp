@@ -46,4 +46,41 @@ export const lenderApiAdmin = {
 
   calls: (id, params) => api.get(`${A}/${id}/calls`, { params }).then(data),
   call: (id, requestId) => api.get(`${A}/${id}/calls/${encodeURIComponent(requestId)}`).then(data),
+
+  // the lender's own dashboard logins: list, and invite (the same call re-sends the set-password link)
+  logins: (id) => api.get(`${A}/${id}/logins`).then(data),
+  inviteLogin: (id, body) => api.post(`${A}/${id}/logins`, body).then(data),
+};
+
+// The lender's own dashboard (/lender-api): the same calls as above, on routes that work only on the signed-in lender's own integration.
+// Every method keeps the admin signature so the same screens serve both; the leading id is ignored (the server derives it from the login).
+const P = '/lender-api-portal';
+export const lenderApiPortal = {
+  get: () => api.get(`${P}/me`).then(data),
+  checklist: () => api.get(`${P}/checklist`).then(data),
+
+  createKey: (_id, body) => api.post(`${P}/keys`, body).then(data),
+  rotateKey: (_id, keyId, graceHours) => api.post(`${P}/keys/${keyId}/rotate`, graceHours === undefined ? {} : { grace_hours: graceHours }).then(data),
+  revokeKey: (_id, keyId, reason) => api.post(`${P}/keys/${keyId}/revoke`, { reason }).then(data),
+
+  addIp: (_id, body) => api.post(`${P}/ip-allowlist`, body).then(data),
+  removeIp: (_id, ipId) => api.delete(`${P}/ip-allowlist/${ipId}`).then(data),
+
+  setStatusWord: (_id, lenderWord, canonical) => api.put(`${P}/status-map`, { lender_word: lenderWord, canonical }).then(data),
+  removeStatusWord: (_id, wordId) => api.delete(`${P}/status-map/${wordId}`).then(data),
+
+  createSandboxCases: (_id, count) => api.post(`${P}/sandbox-cases`, { count }).then(data),
+
+  webhooks: () => api.get(`${P}/webhooks`).then(data),
+  setWebhook: (_id, environment, body) => api.put(`${P}/webhooks/${environment}`, body).then(data),
+  rotateWebhookSecret: (_id, environment, overlapHours) => api.post(`${P}/webhooks/${environment}/rotate-secret`, overlapHours === undefined ? {} : { overlap_hours: overlapHours }).then(data),
+  testWebhook: (_id, environment) => api.post(`${P}/webhooks/${environment}/test`, {}).then(data),
+  webhookDeliveries: (_id, params) => api.get(`${P}/webhook-deliveries`, { params }).then(data),
+  resendWebhookDelivery: (_id, deliveryId) => api.post(`${P}/webhook-deliveries/${deliveryId}/resend`, {}).then(data),
+
+  calls: (_id, params) => api.get(`${P}/calls`, { params }).then(data),
+  call: (_id, requestId) => api.get(`${P}/calls/${encodeURIComponent(requestId)}`).then(data),
+
+  docs: () => api.get(`${P}/docs`).then(data),
+  postman: () => api.get(`${P}/docs/postman.json`, { responseType: 'blob' }).then(data),
 };

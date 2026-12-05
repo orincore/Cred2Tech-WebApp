@@ -90,6 +90,8 @@ export const ROUTE_TITLES = [
   { path: '/admin/virtual-workspace', title: 'Virtual Workspace' },
   { path: '/admin/promo-codes', title: 'Promo Codes' },
   { path: '/admin/esr-api', title: 'ESR API Clients' },
+  { path: '/lender-api', title: 'Lender API' },
+  { path: '/lender-api/:tab', title: 'Lender API' },
   { path: '/admin/lender-integrations/:id', title: 'Lender Integration' },
   { path: '/admin/lender-integrations', title: 'Lender Integrations' },
   { path: '/admin/esr-api/:clientId', title: 'ESR API Client' },

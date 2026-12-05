@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { ArrowLeft, CheckCircle2, Circle, Link2, Plus } from 'lucide-react';
@@ -22,6 +22,15 @@ const TABS = [
   { id: 'calls', label: 'Lender calls' },
 ];
 const ENVS = ['UAT', 'PRODUCTION'];
+
+// The same screens serve two audiences: the Cred2Tech Super Admin (this page, every integration) and the lender's own team (their
+// dashboard, one integration, fewer powers). Each tab reaches the server only through the API object in this context, so the lender's
+// dashboard gets exactly the same behaviour on routes that are locked to their own integration. `mode` hides what stays with Cred2Tech.
+const ApiContext = createContext({ api: lenderApiAdmin, mode: 'admin' });
+const useApi = () => useContext(ApiContext).api;
+export const useLenderMode = () => useContext(ApiContext).mode;
+export const LenderApiProvider = ApiContext.Provider;
+export { OverviewTab as LenderOverviewTab, AccessTab as LenderAccessTab, WordsTab as LenderWordsTab, SandboxTab as LenderSandboxTab, WebhooksTab as LenderWebhooksTab, CallsTab as LenderCallsTab };
 
 // One lender's integration: go-live checklist, keys and allowed addresses, the lender's status words, partner exclusions, sandbox cases
 // and the call log. Every change here asks for a reason where it matters and is recorded in the audit trail.
@@ -89,12 +98,15 @@ const ReasonModal = ({ title, intro, confirmLabel, onClose, onConfirm, busy }) =
 
 // ───────────────────────────────────────────────────── Overview
 function OverviewTab({ d, reload }) {
+  const lenderApiAdmin = useApi();
+  const portal = useLenderMode() === 'portal';
   const { busy, act } = useAct(reload);
   const [stateChange, setStateChange] = useState(null);   // { state, label, intro }
   const [editing, setEditing] = useState(false);
   const cases = (env) => d.cases.filter((c) => c.environment === env).reduce((n, c) => n + c.count, 0);
 
-  const transitions = {
+  // Going live, pausing and disabling stay with Cred2Tech: the lender's dashboard shows the checklist but not these buttons.
+  const transitions = portal ? [] : {
     UAT: [{ state: 'LIVE', label: 'Take live', primary: true, intro: 'Sourcing partners will see this lender\'s integration in the Send dialog and the lender\'s production key starts working.' }, { state: 'DISABLED', label: 'Disable', intro: 'The integration is switched off. Keys stop working.' }],
     LIVE: [{ state: 'PAUSED', label: 'Pause', intro: 'Partners stop seeing the option and the lender\'s calls are refused. Cases already sent stay as they are.' }],
     PAUSED: [{ state: 'LIVE', label: 'Resume', primary: true, intro: 'Partners see the option again and the lender\'s calls are accepted.' }, { state: 'DISABLED', label: 'Disable', intro: 'The integration is switched off. Keys stop working.' }],
@@ -124,10 +136,25 @@ function OverviewTab({ d, reload }) {
           ))}
         </ul>
         {d.state === 'LIVE' && <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--text-tertiary)' }}>Live since {dt(d.go_live_at)}.</p>}
+        {portal && d.state !== 'LIVE' && <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--text-tertiary)' }}>When every line is done, tell Cred2Tech and we will take the integration live.</p>}
       </Card>
 
+      {portal && d.api_base && (
+        <>
+          <div style={{ height: 16 }} />
+          <Card title="Your API address" subtitle="Call this address from your CRM, with your key in the Authorization header">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <code style={{ wordBreak: 'break-all' }}>{d.api_base}/lender/v1</code>
+              <CopyButton text={`${d.api_base}/lender/v1`} label="Address copied" />
+            </div>
+          </Card>
+        </>
+      )}
+
+      {!portal && <><div style={{ height: 16 }} /><LoginsCard d={d} /></>}
+
       <div style={{ height: 16 }} />
-      <Card title="Settings" actions={<button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(true)}>Edit</button>}>
+      <Card title="Settings" actions={portal ? undefined : <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(true)}>Edit</button>}>
         <dl style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 220px) 1fr', rowGap: 8, margin: 0, fontSize: 13 }}>
           <dt style={{ color: 'var(--text-tertiary)' }}>Products</dt><dd style={{ margin: 0 }}>{d.products.map((p) => PRODUCTS.find((x) => x.id === p)?.label || p).join(', ')}</dd>
           <dt style={{ color: 'var(--text-tertiary)' }}>Money reports</dt><dd style={{ margin: 0 }}>{MONEY_MODE_LABEL[d.money_mode] || d.money_mode}</dd>
@@ -145,7 +172,65 @@ function OverviewTab({ d, reload }) {
   );
 }
 
+// Cred2Tech admin only: who at the lender can sign in to the lender's own dashboard. We only create access (an e-mailed set-password link);
+// the lender's people then manage keys, addresses and webhooks themselves. This is also the fallback when a lender cannot get in:
+// "Send link again" re-issues the link for someone who has not signed in yet.
+function LoginsCard({ d }) {
+  const lenderApiAdmin = useApi();
+  const q = useAsync(() => lenderApiAdmin.logins(d.id), [d.id]);
+  const { busy, act } = useAct(q.reload);
+  const [adding, setAdding] = useState(false);
+  const logins = q.data?.logins || [];
+  const send = async (name, email) => {
+    const r = await act(() => lenderApiAdmin.inviteLogin(d.id, { name, email }));
+    if (r && r.invite_sent === false) toast.error('The login was created but the e-mail could not be sent. Try "Send link again".');
+    else if (r) toast.success(`Set-password link sent to ${email}`);
+    return !!r;
+  };
+  return (
+    <>
+      <Card title="Lender dashboard logins" subtitle="The lender's own people sign in with these, set their password from an e-mailed link, and manage keys, addresses and webhooks themselves"
+        actions={<button type="button" className="btn btn-secondary btn-sm" onClick={() => setAdding(true)} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Plus size={14} /> Add person</button>}>
+        {q.loading && !q.data ? <LoadingSpinner /> : q.error ? <Notice tone="error">{apiError(q.error)}</Notice> : !logins.length ? (
+          <EmptyState icon={Link2} title="No one can sign in yet" description="Add the lender's contact. They get an e-mail to set a password, then manage their own API access." />
+        ) : (
+          <Table head={['Name', 'E-mail', 'Role', 'Last sign-in', '']}>
+            {logins.map((u) => (
+              <tr key={u.id}>
+                <td style={td}>{u.name}</td><td style={td}>{u.email}</td><td style={td}>{u.role === 'LENDER_API_ADMIN' ? 'Administrator' : 'Read-only'}</td>
+                <td style={td}>{u.last_login_at ? dt(u.last_login_at) : 'Not yet'}</td>
+                <td style={td}>{!u.last_login_at && u.role === 'LENDER_API_ADMIN' && (
+                  <ActionsCell><button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => send(u.name, u.email)}>Send link again</button></ActionsCell>
+                )}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
+      {adding && <AddLoginModal onClose={() => setAdding(false)} busy={busy} onSend={async (n, e) => { if (await send(n, e)) setAdding(false); }} />}
+    </>
+  );
+}
+
+function AddLoginModal({ onClose, onSend, busy }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  return (
+    <Modal title="Add a person at the lender" onClose={onClose} width={480}>
+      <form onSubmit={(e) => { e.preventDefault(); onSend(name.trim(), email.trim()); }}>
+        <Field label="Name" required htmlFor="ll-name"><input id="ll-name" className="form-control" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} autoFocus /></Field>
+        <Field label="E-mail" required hint="The set-password link is sent here" htmlFor="ll-email"><input id="ll-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn btn-primary btn-sm" disabled={busy || name.trim().length < 2 || !email.trim()}>Send invitation</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 function SettingsModal({ d, onClose, onSaved }) {
+  const lenderApiAdmin = useApi();
   const [products, setProducts] = useState(d.products);
   const [mailbox, setMailbox] = useState(d.ops_mailbox || '');
   const [notes, setNotes] = useState(d.notes || '');
@@ -191,6 +276,7 @@ function SettingsModal({ d, onClose, onSaved }) {
 
 // ───────────────────────────────────────────────────── Keys & IP addresses
 function AccessTab({ d, reload }) {
+  const lenderApiAdmin = useApi();
   const { busy, act } = useAct(reload);
   const [newKey, setNewKey] = useState(null);       // environment
   const [secret, setSecret] = useState(null);
@@ -270,6 +356,7 @@ function AccessTab({ d, reload }) {
 }
 
 function NewKeyModal({ d, environment, onClose, onCreated }) {
+  const lenderApiAdmin = useApi();
   const [name, setName] = useState('');
   const [expires, setExpires] = useState('');
   const [busy, setBusy] = useState(false);
@@ -293,6 +380,7 @@ function NewKeyModal({ d, environment, onClose, onCreated }) {
 }
 
 function AddIpModal({ d, environment, onClose, onAdded }) {
+  const lenderApiAdmin = useApi();
   const [cidr, setCidr] = useState('');
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -317,6 +405,7 @@ function AddIpModal({ d, environment, onClose, onAdded }) {
 
 // ───────────────────────────────────────────────────── Status words
 function WordsTab({ d, reload }) {
+  const lenderApiAdmin = useApi();
   const { busy, act } = useAct(reload);
   const [word, setWord] = useState('');
   const [canonical, setCanonical] = useState('IN_PROGRESS');
@@ -348,6 +437,7 @@ function WordsTab({ d, reload }) {
 
 // ───────────────────────────────────────────────────── Sourcing partners
 function PartnersTab({ d, reload }) {
+  const lenderApiAdmin = useApi();
   const { busy, act } = useAct(reload);
   const [adding, setAdding] = useState(false);
   return (
@@ -369,6 +459,7 @@ function PartnersTab({ d, reload }) {
 }
 
 function ExcludeModal({ d, onClose, onDone }) {
+  const lenderApiAdmin = useApi();
   const tenants = useAsync(() => getTenants(), []);
   const [tenantId, setTenantId] = useState('');
   const [reason, setReason] = useState('');
@@ -403,6 +494,7 @@ function ExcludeModal({ d, onClose, onDone }) {
 
 // ───────────────────────────────────────────────────── Test cases
 function SandboxTab({ d, reload }) {
+  const lenderApiAdmin = useApi();
   const { busy, act } = useAct(reload);
   const [count, setCount] = useState(2);
   const [made, setMade] = useState([]);
@@ -440,6 +532,7 @@ const HOOK_LABEL = { PENDING: 'Waiting', SENDING: 'Sending', DELIVERED: 'Deliver
 // The lender's endpoint for pushed events, per environment. The signing secret is shown once. Events are also always available by pulling
 // GET /events, so a dead delivery loses nothing: fix the endpoint and re-send it from the log below.
 function WebhooksTab({ d }) {
+  const lenderApiAdmin = useApi();
   const q = useAsync(() => lenderApiAdmin.webhooks(d.id), [d.id]);
   const { busy, act } = useAct(q.reload);
   const [editing, setEditing] = useState(null);        // { environment, current }
@@ -562,6 +655,7 @@ function WebhooksTab({ d }) {
 }
 
 function WebhookAddressModal({ d, editing, onClose, onSaved }) {
+  const lenderApiAdmin = useApi();
   const [url, setUrl] = useState(editing.current?.url || 'https://');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -597,6 +691,7 @@ function WebhookAddressModal({ d, editing, onClose, onSaved }) {
 // ───────────────────────────────────────────────────── Lender calls
 const CALL_LIMIT = 50;
 function CallsTab({ d }) {
+  const lenderApiAdmin = useApi();
   const [env, setEnv] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
