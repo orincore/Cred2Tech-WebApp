@@ -6,6 +6,7 @@ import { withRetry } from '../utils/retryFetch';
 import { toast } from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import Skeleton from '../components/ui/Skeleton';
+import { SentViaBadge } from '../components/case/LenderThreadPanel';
 import MetricTile from '../components/ui/MetricTile';
 import RulebookWorkings, { RulebookDiagnostics } from '../components/esr/RulebookWorkings';
 import { methodLabel } from '../utils/methodLabel';
@@ -939,7 +940,10 @@ function LenderActions({ lender, caseId, proposals, onProposalCreated, onOpenPro
       {lenderProposals.length > 0 && (
         <div style={{ marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           {lenderProposals.map(p => (
-            <ProposalBadge key={p.id} status={p.lender_submission_status || p.proposal_status} />
+            <React.Fragment key={p.id}>
+              {p.delivery_channel === 'API' && <SentViaBadge />}
+              <ProposalBadge status={p.lender_submission_status || p.proposal_status} />
+            </React.Fragment>
           ))}
         </div>
       )}
@@ -1404,7 +1408,10 @@ export default function EsrPage({ caseId, onOpenProposal, isMsme = false, isSala
                       squeezing one into the other. */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                     {lenderProposals.length > 0 && lenderProposals.map(p => (
-                      <ProposalBadge key={p.id} status={p.lender_submission_status || p.proposal_status} />
+                      <React.Fragment key={p.id}>
+                        {p.delivery_channel === 'API' && <SentViaBadge />}
+                        <ProposalBadge status={p.lender_submission_status || p.proposal_status} />
+                      </React.Fragment>
                     ))}
                     <span style={{
                       background: eligible ? 'var(--success-bg)' : 'var(--bg-elevated)',

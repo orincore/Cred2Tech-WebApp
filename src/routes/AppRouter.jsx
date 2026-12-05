@@ -53,6 +53,8 @@ const EsrApiPortalPage = lazy(() => import('../pages/esrapi/EsrApiPortalPage'));
 const EsrApiProfilePage = lazy(() => import('../pages/esrapi/EsrApiProfilePage'));
 const AdminEsrApiPage = lazy(() => import('../pages/esrapi/AdminEsrApiPage'));
 const AdminEsrApiClientPage = lazy(() => import('../pages/esrapi/AdminEsrApiClientPage'));
+const AdminLenderIntegrationsPage = lazy(() => import('../pages/lenderapi/AdminLenderIntegrationsPage'));
+const AdminLenderIntegrationPage = lazy(() => import('../pages/lenderapi/AdminLenderIntegrationPage'));
 const SystemStatusPage = lazy(() => import('../pages/SystemStatusPage'));
 const AdminIntegrationProviderSettingsPage = lazy(() => import('../pages/AdminIntegrationProviderSettingsPage'));
 const VendorManagementPage = lazy(() => import('../pages/VendorManagementPage'));
@@ -325,6 +327,12 @@ const AppRouter = () => (
             } />
             <Route path="/admin/esr-api/:clientId" element={
                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminEsrApiClientPage /></ProtectedRoute>
+            } />
+            <Route path="/admin/lender-integrations" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminLenderIntegrationsPage /></ProtectedRoute>
+            } />
+            <Route path="/admin/lender-integrations/:id" element={
+               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminLenderIntegrationPage /></ProtectedRoute>
             } />
             <Route path="/esr-api" element={
                <ProtectedRoute allowedRoles={API_CLIENT_ROLES}><EsrApiPortalPage /></ProtectedRoute>

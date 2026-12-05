@@ -209,6 +209,62 @@ export const caseService = {
     const response = await axiosInstance.post(`/cases/${caseId}/proposals/${proposalId}/send`, body);
     return response.data;
   },
+  // Lender integration: does this lender have an official API connection the partner may use? Resolves to { lender_name } or null.
+  // It never throws: any failure (feature off, network) means "no extra option", so the normal Send is exactly as it always was.
+  // `lenderId` (a platform lender id) asks about a lender other than the proposal's own ("Send to Another Lender").
+  getIntegratedDestination: async (caseId, proposalId, lenderId) => {
+    try {
+      const response = await axiosInstance.get(`/cases/${caseId}/proposals/${proposalId}/destinations`, lenderId ? { params: { lender_id: lenderId } } : undefined);
+      return response.data?.integrated || null;
+    } catch {
+      return null;
+    }
+  },
+  // Sends through the lender's integration. channels: ['API'] or ['EMAIL', 'API'] (the e-mail then goes to the partner's own contact as usual).
+  // `contactId` is the partner's own contact for the e-mail leg; `lenderId` sends to a lender other than the proposal's own.
+  sendProposalIntegrated: async (caseId, proposalId, channels, attachmentKeys, contactId, lenderId) => {
+    const body = { channels };
+    if (contactId) body.contact_id = contactId;
+    if (lenderId) body.lender_id = lenderId;
+    if (Array.isArray(attachmentKeys)) body.attachment_keys = attachmentKeys;
+    const response = await axiosInstance.post(`/cases/${caseId}/proposals/${proposalId}/send-integrated`, body);
+    return response.data;
+  },
+  // The conversation with the lender on a proposal that was sent through its integration (messages, queries, replies).
+  // Resolves to null when the proposal did not go by API (404) so the caller can simply draw nothing.
+  getLenderThread: async (caseId, proposalId) => {
+    try {
+      const response = await axiosInstance.get(`/cases/${caseId}/proposals/${proposalId}/lender-thread`);
+      return response.data;
+    } catch (e) {
+      if (e?.response?.status === 404) return null;
+      throw e;
+    }
+  },
+  // What the lender offered and reported (loan terms, sanction, disbursements) on an API proposal; null when it did not go by API.
+  getLenderMoney: async (caseId, proposalId) => {
+    try {
+      const response = await axiosInstance.get(`/cases/${caseId}/proposals/${proposalId}/lender-money`);
+      return response.data;
+    } catch (e) {
+      if (e?.response?.status === 404) return null;
+      throw e;
+    }
+  },
+  confirmLenderMoney: async (caseId, proposalId, reportId) => {
+    const response = await axiosInstance.post(`/cases/${caseId}/proposals/${proposalId}/lender-money/${reportId}/confirm`);
+    return response.data;
+  },
+  disputeLenderMoney: async (caseId, proposalId, reportId, reason) => {
+    const response = await axiosInstance.post(`/cases/${caseId}/proposals/${proposalId}/lender-money/${reportId}/dispute`, { reason });
+    return response.data;
+  },
+  replyToLender: async (caseId, proposalId, text, inReplyTo) => {
+    const body = { text };
+    if (inReplyTo) body.in_reply_to = inReplyTo;
+    const response = await axiosInstance.post(`/cases/${caseId}/proposals/${proposalId}/lender-thread`, body);
+    return response.data;
+  },
   getSendAttachments: async (caseId, proposalId) => {
     const response = await axiosInstance.get(`/cases/${caseId}/proposals/${proposalId}/send-attachments`);
     return response.data.items || [];

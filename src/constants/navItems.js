@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   FileSpreadsheet,
   Plug,
+  Link2,
   KeyRound,
   FileSearch,
   BarChart3,
@@ -160,6 +161,13 @@ export const NAV_ITEMS = [
     label: 'ESR API Clients',
     path: '/admin/esr-api',
     icon: Plug,
+    roles: ['SUPER_ADMIN'],
+  },
+  {
+    id: 'admin-lender-integrations',
+    label: 'Lender Integrations',
+    path: '/admin/lender-integrations',
+    icon: Link2,
     roles: ['SUPER_ADMIN'],
   },
   {

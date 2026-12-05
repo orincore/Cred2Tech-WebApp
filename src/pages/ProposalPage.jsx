@@ -11,6 +11,7 @@ import {
   X, Mail, Phone, IndianRupee, Users, BarChart3, MapPin, FolderOpen, MessageSquare,
   Contact, Landmark, Info, Home, Briefcase, Building2, FileText, ScrollText, Trash2
 } from 'lucide-react';
+import LenderThreadPanel, { SentViaBadge } from '../components/case/LenderThreadPanel';
 import { getTenantLenders } from '../api/tenantLenderService';
 import { uploadDocument, deleteDocument } from '../api/documentHelper';
 import { useAuth } from '../context/AuthContext';
@@ -1236,7 +1237,7 @@ export default function ProposalPage({ caseId, proposalId, onBack, isMsme = fals
 
   const handleSubmit = () => setShowSubmitConfirm(true);
 
-  const performSubmit = async (attachmentKeys) => {
+  const performSubmit = async (attachmentKeys, channels) => {
     // The dialog stays open through the whole send — its body swaps to
     // <SendingStatus /> below (driven by `submitting`) instead of closing
     // and handing off to a separate overlay.
@@ -1247,7 +1248,14 @@ export default function ProposalPage({ caseId, proposalId, onBack, isMsme = fals
       // (and marks the proposal submitted on success) — the old
       // submitProposal call here only flipped status with no email ever
       // sent, so clicking "Send to {lender}" silently did nothing.
-      const result = await caseService.sendProposal(caseId, proposalId, undefined, attachmentKeys);
+      let result;
+      if (Array.isArray(channels) && channels.includes('API')) {
+        // through the lender's direct integration (alone, or together with the partner's own contact)
+        const r = await caseService.sendProposalIntegrated(caseId, proposalId, channels, attachmentKeys);
+        result = { ...(r.email || {}), api: r.api, warnings: r.warnings || [], api_only: !r.email };
+      } else {
+        result = await caseService.sendProposal(caseId, proposalId, undefined, attachmentKeys);
+      }
       setSendConfirmResult(result);
       setShowSubmitConfirm(false);
       await load();
@@ -1486,7 +1494,10 @@ export default function ProposalPage({ caseId, proposalId, onBack, isMsme = fals
           flexWrap: 'wrap', gap: 12, marginBottom: 14
         }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Prepare Proposal</h1>
-          <ProposalStatusBadge status={proposal.lender_submission_status || proposal.proposal_status} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {proposal.delivery_channel === 'API' && <SentViaBadge style={{ padding: '4px 12px', fontSize: 12 }} />}
+            <ProposalStatusBadge status={proposal.lender_submission_status || proposal.proposal_status} />
+          </span>
         </div>
 
         <div style={{ fontSize: 19, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12, lineHeight: 1.2 }}>
@@ -1515,6 +1526,11 @@ export default function ProposalPage({ caseId, proposalId, onBack, isMsme = fals
           </span>
         </div>
       </div>
+
+      {/* Conversation with the lender: only for a proposal sent through its integration (draws nothing otherwise) */}
+      {proposal.delivery_channel === 'API' && (
+        <LenderThreadPanel caseId={caseId} proposalId={proposal.id} lenderName={lenderName} />
+      )}
 
       {/* ── 1. Loan Details (EMI Calculator) ────────────────────────── */}
       <Section id="pp-section-loan-details" icon={IndianRupee} title="Loan Details"
@@ -1926,6 +1942,18 @@ function SendToOtherLenderModal({ isOpen, onClose, caseId, proposalId, beforeSen
   const [selectedContact, setSelectedContact] = useState(null);
   const [sending, setSending] = useState(false);
   const [attachmentKeys, setAttachmentKeys] = useState(null);
+  // Lender integration: when the lender picked has an official API connection, offer it next to the partner's own contact (same choice the
+  // main Send dialog offers). `null`, the normal case and any failure, leaves this dialog exactly as it always was.
+  const [integrated, setIntegrated] = useState(null);
+  const [route, setRoute] = useState('EMAIL');   // 'EMAIL' | 'API' | 'BOTH'
+
+  useEffect(() => {
+    setIntegrated(null); setRoute('EMAIL');
+    if (!isOpen || !selectedLender?.platform_lender_id) return undefined;
+    let cancelled = false;
+    caseService.getIntegratedDestination(caseId, proposalId, selectedLender.platform_lender_id).then((d) => { if (!cancelled) setIntegrated(d); });
+    return () => { cancelled = true; };
+  }, [isOpen, caseId, proposalId, selectedLender]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1939,14 +1967,26 @@ function SendToOtherLenderModal({ isOpen, onClose, caseId, proposalId, beforeSen
 
   if (!isOpen) return null;
 
+  const needsContact = route !== 'API';
+  const canSend = needsContact ? !!selectedContact : !!selectedLender;
   const handleSend = async () => {
-    if (!selectedContact) { toast.error('Select a contact first'); return; }
-    const contactName = selectedContact.contact_name;
+    if (needsContact && !selectedContact) { toast.error('Select a contact first'); return; }
+    if (!canSend) { toast.error('Select a lender first'); return; }
+    const contactName = selectedContact?.contact_name;
     setSending(true);
     try {
       await beforeSend?.();
-      const result = await caseService.sendProposal(caseId, proposalId, selectedContact.id, attachmentKeys || undefined);
-      toast.success(`Proposal sent to ${contactName}!`);
+      let result;
+      if (integrated && route !== 'EMAIL') {
+        // through the lender's direct integration (alone, or together with the partner's own contact for that lender)
+        const channels = route === 'BOTH' ? ['EMAIL', 'API'] : ['API'];
+        const r = await caseService.sendProposalIntegrated(caseId, proposalId, channels, attachmentKeys || undefined, route === 'BOTH' ? selectedContact.id : undefined, selectedLender.platform_lender_id);
+        result = { ...(r.email || {}), api: r.api, warnings: r.warnings || [], api_only: !r.email };
+        toast.success(`Proposal sent to ${integrated.lender_name} through the direct integration!`);
+      } else {
+        result = await caseService.sendProposal(caseId, proposalId, selectedContact.id, attachmentKeys || undefined);
+        toast.success(`Proposal sent to ${contactName}!`);
+      }
       onSuccess(result);
     } catch (e) {
       toast.error(e.response?.data?.error || 'Failed to send');
@@ -2003,7 +2043,28 @@ function SendToOtherLenderModal({ isOpen, onClose, caseId, proposalId, beforeSen
                 </div>
               </div>
 
-              {selectedLender && contacts.length > 0 && (
+              {selectedLender && integrated && (
+                <div role="radiogroup" aria-label="Where to send" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+                  {[
+                    { id: 'EMAIL', title: `Email ${selectedLender.lender_name}'s contact`, note: 'Your own contact, as always' },
+                    { id: 'API', title: `${integrated.lender_name} direct integration`, note: 'Straight into the lender\'s system; their updates come back here' },
+                    { id: 'BOTH', title: 'Both', note: 'The lender is told it was also sent to your contact' },
+                  ].map((r) => (
+                    <button key={r.id} type="button" role="radio" aria-checked={route === r.id} onClick={() => setRoute(r.id)}
+                      style={{
+                        padding: '10px 14px', borderRadius: 0, textAlign: 'left', cursor: 'pointer',
+                        border: `2px solid ${route === r.id ? 'var(--primary)' : 'var(--border)'}`,
+                        background: route === r.id ? 'var(--primary-subtle)' : 'var(--bg-elevated)',
+                        color: 'var(--text-primary)'
+                      }}>
+                      <div style={{ fontSize: 13, fontWeight: 700 }}>{r.title}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>{r.note}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {selectedLender && contacts.length > 0 && needsContact && (
                 <div>
                   <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>Select Contact</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -2028,8 +2089,8 @@ function SendToOtherLenderModal({ isOpen, onClose, caseId, proposalId, beforeSen
                   </div>
                 </div>
               )}
-              {selectedContact && (
-                <AttachmentChecklist active={isOpen && !!selectedContact} caseId={caseId} proposalId={proposalId} onChange={setAttachmentKeys} />
+              {canSend && (
+                <AttachmentChecklist active={isOpen && canSend} caseId={caseId} proposalId={proposalId} onChange={setAttachmentKeys} />
               )}
             </>
           )}
@@ -2038,12 +2099,12 @@ function SendToOtherLenderModal({ isOpen, onClose, caseId, proposalId, beforeSen
         {!sending && (
           <div style={{ padding: '14px 24px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end', gap: 10, background: 'var(--bg-elevated)' }}>
             <button onClick={onClose} style={{ padding: '8px 18px', borderRadius: 0, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Cancel</button>
-            <button onClick={handleSend} disabled={!selectedContact || (Array.isArray(attachmentKeys) && attachmentKeys.length === 0)}
+            <button onClick={handleSend} disabled={!canSend || (Array.isArray(attachmentKeys) && attachmentKeys.length === 0)}
               style={{
                 padding: '10px 22px', borderRadius: 0, fontWeight: 700, fontSize: 13,
-                background: selectedContact ? 'var(--success)' : 'var(--border)',
+                background: canSend ? 'var(--success)' : 'var(--border)',
                 color: '#fff', border: 'none',
-                cursor: selectedContact ? 'pointer' : 'not-allowed',
+                cursor: canSend ? 'pointer' : 'not-allowed',
                 display: 'flex', alignItems: 'center', gap: 6,
               }}>
               <Send size={14} /> Send Proposal
@@ -2121,7 +2182,24 @@ function SendingStatus() {
 // within the same dialog, rather than closing it and opening something else.
 function SendConfirmDialog({ isOpen, onClose, onConfirm, sending, proposalNumber, lenderName, caseId, proposalId }) {
   const [attachmentKeys, setAttachmentKeys] = useState(null);
+  // Lender integration: when this lender has an official API connection, offer it next to the partner's own contact. `null` (the
+  // normal case, and any failure) leaves the dialog exactly as it always was.
+  const [integrated, setIntegrated] = useState(null);
+  const [route, setRoute] = useState('EMAIL');   // 'EMAIL' | 'API' | 'BOTH'
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    setIntegrated(null); setRoute('EMAIL');
+    caseService.getIntegratedDestination(caseId, proposalId).then((d) => { if (!cancelled) setIntegrated(d); });
+    return () => { cancelled = true; };
+  }, [isOpen, caseId, proposalId]);
   if (!isOpen) return null;
+  const ROUTES = integrated ? [
+    { id: 'EMAIL', title: `Email ${lenderName}'s contact`, note: 'Your own contact, as always', channels: undefined },
+    { id: 'API', title: `${integrated.lender_name} direct integration`, note: 'Straight into the lender\'s system; their updates come back here', channels: ['API'] },
+    { id: 'BOTH', title: 'Both', note: 'The lender is told it was also sent to your contact', channels: ['EMAIL', 'API'] },
+  ] : [];
+  const chosen = ROUTES.find((r) => r.id === route);
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ background: 'var(--bg-surface)', width: '94%', maxWidth: 480, borderRadius: 0, overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' }}>
@@ -2134,8 +2212,28 @@ function SendConfirmDialog({ isOpen, onClose, onConfirm, sending, proposalNumber
           ) : (
             <>
               <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                Email proposal {proposalNumber || ''} to {lenderName}'s configured contact. Choose the documents to share:
+                {route === 'API'
+                  ? `Send proposal ${proposalNumber || ''} to ${integrated?.lender_name || lenderName} through the direct integration. Choose the documents to share:`
+                  : route === 'BOTH'
+                    ? `Send proposal ${proposalNumber || ''} to ${lenderName}'s configured contact by email and through the direct integration. Choose the documents to share:`
+                    : `Email proposal ${proposalNumber || ''} to ${lenderName}'s configured contact. Choose the documents to share:`}
               </p>
+              {integrated && (
+                <div role="radiogroup" aria-label="Where to send" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+                  {ROUTES.map((r) => (
+                    <button key={r.id} type="button" role="radio" aria-checked={route === r.id} onClick={() => setRoute(r.id)}
+                      style={{
+                        padding: '10px 14px', borderRadius: 0, textAlign: 'left', cursor: 'pointer',
+                        border: `2px solid ${route === r.id ? 'var(--primary)' : 'var(--border)'}`,
+                        background: route === r.id ? 'var(--primary-subtle)' : 'var(--bg-elevated)',
+                        color: 'var(--text-primary)'
+                      }}>
+                      <div style={{ fontSize: 13, fontWeight: 700 }}>{r.title}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>{r.note}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
               <AttachmentChecklist active={isOpen} caseId={caseId} proposalId={proposalId} onChange={setAttachmentKeys} />
             </>
           )}
@@ -2144,7 +2242,7 @@ function SendConfirmDialog({ isOpen, onClose, onConfirm, sending, proposalNumber
           <div style={{ padding: '14px 24px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end', gap: 10, background: 'var(--bg-elevated)' }}>
             <button onClick={onClose} className="btn btn-secondary btn-sm">Cancel</button>
             <button
-              onClick={() => onConfirm(attachmentKeys || undefined)}
+              onClick={() => onConfirm(attachmentKeys || undefined, chosen?.channels)}
               disabled={Array.isArray(attachmentKeys) && attachmentKeys.length === 0}
               className="btn btn-primary btn-sm"
             >Send</button>
@@ -2164,9 +2262,27 @@ function SendConfirmationModal({ isOpen, onClose, result }) {
         <div style={{ background: 'var(--success-bg)', padding: '28px 24px', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>
           <CheckCircle2 size={40} color="var(--success)" style={{ marginBottom: 10 }} />
           <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--success)' }}>Lead Sent Successfully!</h3>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 6 }}>Proposal dispatched to {result.contact_name}</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 6 }}>
+            {result.api_only ? `Proposal sent to ${result.api?.lender_name} through the direct integration` : `Proposal dispatched to ${result.contact_name}`}
+          </p>
         </div>
         <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {result.api && (
+            <div style={{ border: '1px solid var(--success)', borderRadius: 0, overflow: 'hidden' }}>
+              <div style={{ background: 'var(--success-bg)', padding: '10px 16px', fontSize: 12, fontWeight: 700, color: 'var(--success)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <CheckCircle2 size={13} /> SENT THROUGH {String(result.api.lender_name || 'THE LENDER').toUpperCase()} INTEGRATION
+              </div>
+              <div style={{ padding: '12px 16px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                The lender receives this case in its own system. Its status updates will appear on this lead automatically.
+              </div>
+            </div>
+          )}
+          {(result.warnings || []).map((w) => (
+            <div key={w} style={{ border: '1px solid var(--warning)', borderRadius: 0, background: 'var(--warning-bg)', padding: '10px 16px', fontSize: 12, color: 'var(--warning)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} /><span>{w}</span>
+            </div>
+          ))}
+          {!result.api_only && (
           <div style={{ border: '1px solid var(--info)', borderRadius: 0, overflow: 'hidden' }}>
             <div style={{ background: 'var(--info-bg)', padding: '10px 16px', fontSize: 12, fontWeight: 700, color: 'var(--info)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Mail size={13} /> EMAIL SENT
@@ -2188,6 +2304,7 @@ function SendConfirmationModal({ isOpen, onClose, result }) {
               )}
             </div>
           </div>
+          )}
           {result.failed_attachments_count > 0 && (
             <div style={{ border: '1px solid var(--warning)', borderRadius: 0, background: 'var(--warning-bg)', padding: '10px 16px', fontSize: 12, color: 'var(--warning)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
               <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
