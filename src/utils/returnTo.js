@@ -6,7 +6,7 @@ const TTL_MS = 15 * 60 * 1000;
 
 // Pages that are opened from a link and must work with no session (or with an old, dead one left in the browser).
 const PUBLIC_PREFIXES = [
-  '/login', '/forgot-password', '/reset-password', '/mfa-setup', '/mfa-challenge',
+  '/login', '/handoff', '/forgot-password', '/reset-password', '/mfa-setup', '/mfa-challenge',
   '/SUNBY/', '/c/', '/customer-consent', '/itr-auth', '/gst-auth', '/register-dsa', '/unauthorized', '/msme/login',
 ];
 

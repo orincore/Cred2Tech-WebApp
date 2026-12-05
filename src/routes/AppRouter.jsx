@@ -17,6 +17,7 @@ const MfaSetupPage = lazy(() => import('../pages/MfaSetupPage'));
 const MfaChallengePage = lazy(() => import('../pages/MfaChallengePage'));
 const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'));
+const HandoffPage = lazy(() => import('../pages/HandoffPage'));
 const ConsentPage = lazy(() => import('../pages/ConsentPage'));
 const ItrAuthPage = lazy(() => import('../pages/ItrAuthPage'));
 const GstAuthPage = lazy(() => import('../pages/GstAuthPage'));
@@ -169,6 +170,7 @@ const AppRouter = () => (
           <Route path="/mfa-challenge" element={<MfaChallengePage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/handoff" element={<HandoffPage />} />
           {/* /SUNBY/:token is the short form used in the SMS link (every char
               counts alongside the OTP + fixed template text in one 160-char
               segment) — the path segment matches the DLT-registered sender ID

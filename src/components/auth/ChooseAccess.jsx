@@ -12,11 +12,13 @@ const BLURB = {
   ADMIN: 'Cred2Tech administration',
 };
 
+const idOf = (a) => (a.user_id !== null && a.user_id !== undefined ? `u${a.user_id}` : `org${a.org_id}`);
+
 export default function ChooseAccess({ accesses, onChoose, onSignOut }) {
   const [busyId, setBusyId] = useState(null);
   const choose = async (a) => {
-    setBusyId(a.user_id);
-    try { await onChoose(a.user_id); } finally { setBusyId(null); }
+    setBusyId(idOf(a));
+    try { await onChoose(a); } finally { setBusyId(null); }
   };
   return (
     <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'var(--bg-base)' }}>
@@ -27,7 +29,7 @@ export default function ChooseAccess({ accesses, onChoose, onSignOut }) {
           {accesses.map((a) => {
             const Icon = ICONS[a.kind] || KeyRound;
             return (
-              <button key={a.user_id} type="button" onClick={() => choose(a)} disabled={busyId !== null}
+              <button key={idOf(a)} type="button" onClick={() => choose(a)} disabled={busyId !== null}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', padding: '12px 14px', cursor: busyId ? 'wait' : 'pointer',
                   border: '2px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text-primary)', borderRadius: 0,
@@ -37,7 +39,7 @@ export default function ChooseAccess({ accesses, onChoose, onSignOut }) {
                   <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Continue as {a.label.toLowerCase() === 'lender' ? 'a lender' : a.label}{a.current ? ' (current)' : ''}</span>
                   <span style={{ display: 'block', fontSize: 12, color: 'var(--text-tertiary)' }}>{a.organisation ? `${a.organisation} · ` : ''}{BLURB[a.kind] || ''}</span>
                 </span>
-                {busyId === a.user_id && <span style={{ fontSize: 12 }}>Opening…</span>}
+                {busyId === idOf(a) &&<span style={{ fontSize: 12 }}>Opening…</span>}
               </button>
             );
           })}

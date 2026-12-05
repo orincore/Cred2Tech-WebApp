@@ -229,11 +229,17 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // Continue as the access the person picked: a fresh session for it, then a clean start so nothing from the other access is left on screen.
-  const chooseAccess = useCallback(async (userId) => {
+  const chooseAccess = useCallback(async (picked) => {
     const current = (accessChoice || []).find((a) => a.current);
-    if (current && current.user_id === userId) { setAccessChoice(null); return; }
+    if (current && picked.user_id !== null && current.user_id === picked.user_id) { setAccessChoice(null); return; }
     try {
-      const { data } = await api.post('/auth/switch-access', { user_id: userId });
+      // A white-label organisation lives on its own site: the server gives the address to open, with a short-lived single-use code.
+      if (picked.org_id) {
+        const { data } = await api.post('/auth/org-handoff', { org_id: picked.org_id });
+        window.location.assign(data.url);
+        return;
+      }
+      const { data } = await api.post('/auth/switch-access', { user_id: picked.user_id });
       localStorage.setItem('token', data.token);
       localStorage.removeItem('roleName');
       setCookie('cred2tech_token', data.token, 7);
