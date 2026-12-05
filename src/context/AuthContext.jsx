@@ -85,6 +85,7 @@ const normalizeUser = (rawUser) => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [accessChoice, setAccessChoice] = useState(null);   // the person's accesses, set only when there is more than one to choose from
+  const [accessCount, setAccessCount] = useState(1);        // how many kinds of access this login has; the "Switch account" button shows only above 1
   const [token, setToken] = useState(() => localStorage.getItem('token') || getCookie('cred2tech_token'));
   const [isLoading, setIsLoading] = useState(true);
   // True the instant the liveness poll (below) finds this exact session was
@@ -205,6 +206,26 @@ export const AuthProvider = ({ children }) => {
     }).catch(() => {});
 
     return finalUser;
+  }, []);
+
+  // Knows how many accesses the signed-in login has (for the "Switch account" button). Re-checked whenever the session changes; a failure
+  // just leaves the count at 1, so nothing extra is drawn.
+  useEffect(() => {
+    if (!token) { setAccessCount(1); return undefined; }
+    let off = false;
+    api.get('/auth/accesses', { skipAuthRedirect: true })
+      .then((r) => { if (!off) setAccessCount(((r.data && r.data.accesses) || []).length || 1); })
+      .catch(() => {});
+    return () => { off = true; };
+  }, [token]);
+
+  // "Switch account": shows the same chooser again, from inside the app.
+  const openAccessSwitcher = useCallback(async () => {
+    try {
+      const r = await api.get('/auth/accesses');
+      const list = (r.data && r.data.accesses) || [];
+      if (list.length > 1) setAccessChoice(list);
+    } catch { toast.error('Could not load your accounts. Try again.'); }
   }, []);
 
   // Continue as the access the person picked: a fresh session for it, then a clean start so nothing from the other access is left on screen.
@@ -378,6 +399,8 @@ export const AuthProvider = ({ children }) => {
     token,
     isLoading,
     isAuthenticated: !!token,
+    accessCount,
+    openAccessSwitcher,
     login,
     verifyMfaChallenge,
     devBypassMfaChallenge,

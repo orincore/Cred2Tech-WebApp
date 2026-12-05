@@ -81,7 +81,7 @@ function ClientsPanel() {
           </>
         )}
       </Card>
-      {creating && <NewClientModal onClose={() => setCreating(false)} onCreated={(r) => { setCreating(false); toast.success('Client created. Their first administrator was e-mailed a link to set a password.'); navigate(`/admin/esr-api/${r.client.id}`); }} />}
+      {creating && <NewClientModal onClose={() => setCreating(false)} onCreated={(r) => { setCreating(false); toast.success(r?.linked_existing ? 'Client created. That e-mail already had a login, so ESR API access was added to it and a notice was e-mailed. No new password is needed.' : 'Client created. Their first administrator was e-mailed a link to set a password.'); navigate(`/admin/esr-api/${r.client.id}`); }} />}
     </>
   );
 }

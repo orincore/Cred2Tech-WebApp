@@ -34,7 +34,7 @@ export default function ChooseAccess({ accesses, onChoose, onSignOut }) {
                 }}>
                 <Icon size={20} aria-hidden="true" />
                 <span style={{ flex: 1 }}>
-                  <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Continue as {a.label.toLowerCase() === 'lender' ? 'a lender' : a.label}</span>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Continue as {a.label.toLowerCase() === 'lender' ? 'a lender' : a.label}{a.current ? ' (current)' : ''}</span>
                   <span style={{ display: 'block', fontSize: 12, color: 'var(--text-tertiary)' }}>{a.organisation ? `${a.organisation} · ` : ''}{BLURB[a.kind] || ''}</span>
                 </span>
                 {busyId === a.user_id && <span style={{ fontSize: 12 }}>Opening…</span>}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, Search, ChevronUp, MoreHorizontal, MessageSquarePlus, Sun, Moon } from 'lucide-react';
+import { ArrowLeftRight, LogOut, Search, ChevronUp, MoreHorizontal, MessageSquarePlus, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { NAV_ITEMS } from '../../constants/navItems';
@@ -22,7 +22,7 @@ const UNREAD_POLL_MS = 30000;
 
 // hiddenPaths (phones only): destinations already on the bottom tab bar, left out of this menu so nothing appears twice.
 const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) => {
-  const { user, logout, hasRole } = useAuth();
+  const { user, logout, hasRole, accessCount, openAccessSwitcher } = useAuth();
   // ESR API clients: which of their sidebar sections to show comes from the server's feature flags (no request at all for any other role).
   const isApiClient = hasRole(API_CLIENT_ROLES);
   const esrFeatures = useEsrApiFeatures({ enabled: isApiClient });
@@ -384,6 +384,12 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
         </div>
         <MoreHorizontal size={16} color="#94a3b8" style={{ flexShrink: 0 }} />
       </div>
+      {accessCount > 1 && (
+        <button type="button" onClick={openAccessSwitcher} className="btn btn-secondary btn-sm"
+          style={{ margin: '0 20px 12px', width: 'calc(100% - 40px)', display: 'inline-flex', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
+          <ArrowLeftRight size={14} aria-hidden="true" /> Switch account
+        </button>
+      )}
       <PoweredBy inline align="left" style={{ padding: '10px 20px 14px', borderTop: '1px solid var(--sidebar-border)', color: 'var(--on-muted)' }} />
       </div>
       {canSubmitFeedback && (
