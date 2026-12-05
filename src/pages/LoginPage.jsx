@@ -13,6 +13,9 @@ import LoginScanApproval from '../components/LoginScanApproval';
 import { viewTransitionNavigate } from '../lib/viewTransitionNavigate';
 import InstallAppButton from '../components/InstallAppButton';
 import { peekReturnTo, clearReturnTo } from '../utils/returnTo';
+import AddAccountBanner from '../components/auth/AddAccountBanner';
+import { passkeysSupported, getPasskey, isPasskeyCancel, passkeyErrorMessage } from '../utils/passkey';
+import { passkeyLoginOptions, passkeyLoginVerify } from '../api/mfaService';
 
 const LoginPage = () => {
   const { login, applyTrustedDeviceLogin, isAuthenticated } = useAuth();
@@ -27,6 +30,7 @@ const LoginPage = () => {
   const [loginState, setLoginState] = useState('idle');
   const [apiError, setApiError] = useState('');
   const [deviceBlocked, setDeviceBlocked] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
 
   useEffect(() => {
     document.title = titleFor('Login');
@@ -99,6 +103,38 @@ const LoginPage = () => {
       const msg = getErrorMessage(err);
       setApiError(msg);
       toast.error(msg);
+    }
+  };
+
+  // Passkey sign-in: the e-mail is the only thing typed. The device asks for a fingerprint / face / PIN and, if the passkey checks out,
+  // the server returns a full session: no password, no MFA screen (the passkey is both factors).
+  const handlePasskeyLogin = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setApiError('Enter your e-mail address, then choose "Sign in using passkey".');
+      return;
+    }
+    setPasskeyBusy(true);
+    setApiError('');
+    try {
+      const { challengeId, options } = await passkeyLoginOptions(email.trim());
+      const response = await getPasskey(options);
+      const result = await passkeyLoginVerify({ challengeId, response });
+      applyTrustedDeviceLogin(result);
+      navigate(redirectTarget, { replace: true });
+    } catch (err) {
+      if (err?.response?.data?.code === 'DEVICE_BLOCKED') {
+        setDeviceBlocked(true);
+        return;
+      }
+      if (isPasskeyCancel(err)) {
+        setApiError('The passkey prompt was cancelled. Try again, or sign in with your password.');
+        return;
+      }
+      const msg = passkeyErrorMessage(err) || getErrorMessage(err);
+      setApiError(msg);
+      toast.error(msg);
+    } finally {
+      setPasskeyBusy(false);
     }
   };
 
@@ -190,6 +226,8 @@ const LoginPage = () => {
               </div>
             </div>
             )}
+
+            <AddAccountBanner />
 
             <div className="mb-8 lg:mb-10 relative">
               <h1 className="text-[28px] sm:text-[30px] lg:text-[34px] font-bold tracking-tight mb-2" style={{ color: 'var(--text-primary)' }}>
@@ -294,6 +332,19 @@ const LoginPage = () => {
                 </div>
               )}
             </TravelingBorderButton>
+
+            {passkeysSupported() && (
+              <button
+                type="button"
+                onClick={handlePasskeyLogin}
+                disabled={loginState === 'loading' || passkeyBusy}
+                className="w-full mt-3 flex items-center justify-center gap-2 py-3 rounded-[10px] text-[14px] font-bold transition-colors hover:brightness-95 disabled:opacity-60"
+                style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}
+              >
+                <span className="material-symbols-outlined text-[18px]">passkey</span>
+                {passkeyBusy ? 'Waiting for your device…' : 'Sign in using passkey'}
+              </button>
+            )}
 
             <div className="mt-8 text-center">
               {isOrg ? null : (<>

@@ -16,6 +16,7 @@ import { useBranding } from '../branding/brandingStore';
 import { useTheme } from '../context/ThemeContext';
 import TravelingBorderButton from '../components/TravelingBorderButton';
 import OtpInput from '../components/OtpInput';
+import { passkeysSupported, createPasskey, isPasskeyCancel, passkeyErrorMessage, defaultPasskeyName } from '../utils/passkey';
 import VirtualWorkspaceSubscriptionCard from '../components/VirtualWorkspaceSubscriptionCard';
 import StorageCard from '../components/storage/StorageCard';
 import {
@@ -663,7 +664,7 @@ const ProfilePage = () => {
     }
   };
 
-  const openStepUp = (action) => setStepUp({ open: true, action, password: '', error: '', loading: false });
+  const openStepUp = (action, targetId = null) => setStepUp({ open: true, action, targetId, password: '', error: '', loading: false });
   const closeStepUp = () => setStepUp({ open: false, action: null, password: '', error: '', loading: false });
 
   const submitStepUp = async () => {
@@ -686,6 +687,18 @@ const ProfilePage = () => {
         await mfaApi.manageEmailDisable(stepUp.password);
         toast.success('Email verification disabled.');
         await loadMfaStatus();
+      } else if (stepUp.action === 'passkey-add') {
+        // The password is checked by the server with the first request; the device prompt (fingerprint / face / PIN) then creates the passkey.
+        const { challengeId, options } = await mfaApi.managePasskeyOptions(stepUp.password);
+        const response = await createPasskey(options);
+        const data = await mfaApi.managePasskeyConfirm({ challengeId, response, name: defaultPasskeyName() });
+        toast.success('Passkey added.');
+        if (data.backupCodes) setPendingBackupCodes(data.backupCodes);
+        await loadMfaStatus();
+      } else if (stepUp.action === 'passkey-remove') {
+        await mfaApi.managePasskeyRemove(stepUp.targetId, stepUp.password);
+        toast.success('Passkey removed.');
+        await loadMfaStatus();
       } else if (stepUp.action === 'backup-codes') {
         const data = await mfaApi.manageRegenerateBackupCodes(stepUp.password);
         setPendingBackupCodes(data.backupCodes);
@@ -693,7 +706,11 @@ const ProfilePage = () => {
       }
       closeStepUp();
     } catch (err) {
-      setStepUp((s) => ({ ...s, loading: false, error: getErrorMessage(err) }));
+      setStepUp((s) => ({
+        ...s,
+        loading: false,
+        error: isPasskeyCancel(err) ? 'The passkey prompt was cancelled. Try again.' : (passkeyErrorMessage(err) || getErrorMessage(err)),
+      }));
     }
   };
 
@@ -1285,6 +1302,38 @@ const ProfilePage = () => {
                                 <button onClick={() => { setEmailSetupPending(false); setMfaCode(''); }} style={{ background: 'none', border: 'none', color: 'var(--on-muted)', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
                               </div>
                             </>
+                          )}
+                        </Core>
+                      </Shell>
+
+                      {/* Passkeys: sign in with fingerprint / face / device PIN, no password and no code */}
+                      <Shell isDark={isDark}>
+                        <Core isDark={isDark} style={{ padding: 20 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                            <div>
+                              <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--on-surface)', margin: 0 }}>Passkeys</p>
+                              <p style={{ fontSize: 12, color: mfaStatus.mfaPasskeyEnabled ? 'var(--success)' : 'var(--on-muted)', opacity: mfaStatus.mfaPasskeyEnabled ? 1 : 0.7, margin: '3px 0 0', fontWeight: 600 }}>
+                                {mfaStatus.mfaPasskeyEnabled ? 'Enabled. Sign in with your passkey, no password needed' : 'Not set up'}
+                              </p>
+                            </div>
+                            {passkeysSupported() && (
+                              <TravelingBorderButton size="sm" onClick={() => openStepUp('passkey-add')}>Add a passkey</TravelingBorderButton>
+                            )}
+                          </div>
+                          {(mfaStatus.passkeys || []).length > 0 && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+                              {mfaStatus.passkeys.map((p) => (
+                                <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                                  <div>
+                                    <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--on-surface)', margin: 0 }}>{p.name}</p>
+                                    <p style={{ fontSize: 11.5, color: 'var(--on-muted)', opacity: 0.75, margin: '2px 0 0' }}>
+                                      Added {new Date(p.created_at).toLocaleDateString()} · {p.last_used_at ? `last used ${new Date(p.last_used_at).toLocaleDateString()}` : 'never used'}
+                                    </p>
+                                  </div>
+                                  <TravelingBorderButton size="sm" color="red" onClick={() => openStepUp('passkey-remove', p.id)}>Remove</TravelingBorderButton>
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </Core>
                       </Shell>

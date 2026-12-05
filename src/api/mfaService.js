@@ -85,6 +85,33 @@ export const manageEmailDisable = (currentPassword) =>
 export const manageRegenerateBackupCodes = (currentPassword) =>
   api.post('/auth/mfa/manage/backup-codes/regenerate', { currentPassword }).then((r) => r.data);
 
+// ---- Passkeys ----
+// Sign in (public): e-mail first, then the device prompt. A good answer returns a full session, no MFA screen.
+export const passkeyLoginOptions = (email) =>
+  api.post('/auth/passkey/login/options', { email }, { skipAuthRedirect: true }).then((r) => r.data);
+export const passkeyLoginVerify = ({ challengeId, response }) =>
+  api.post('/auth/passkey/login/verify', { challengeId, response }, { skipAuthRedirect: true }).then((r) => r.data);
+
+// First-time setup (setup token)
+export const setupPasskeyOptions = (setupToken) =>
+  api.post('/auth/mfa/setup/passkey/options', {}, withToken(setupToken)).then((r) => r.data);
+export const setupPasskeyConfirm = (setupToken, { challengeId, response, name }) =>
+  api.post('/auth/mfa/setup/passkey/confirm', { challengeId, response, name }, withToken(setupToken)).then((r) => r.data);
+
+// Second step after the password (challenge token)
+export const challengePasskeyOptions = (challengeToken) =>
+  api.post('/auth/mfa/challenge/passkey/options', {}, withToken(challengeToken)).then((r) => r.data);
+export const challengePasskeyVerify = (challengeToken, { challengeId, response }, trustDevice = false) =>
+  api.post('/auth/mfa/challenge/passkey/verify', { challengeId, response, trustDevice }, withToken(challengeToken)).then((r) => r.data);
+
+// Settings (signed in; adding and removing ask for the password again)
+export const managePasskeyOptions = (currentPassword) =>
+  api.post('/auth/mfa/manage/passkeys/options', { currentPassword }).then((r) => r.data);
+export const managePasskeyConfirm = ({ challengeId, response, name }) =>
+  api.post('/auth/mfa/manage/passkeys/confirm', { challengeId, response, name }).then((r) => r.data);
+export const managePasskeyRemove = (id, currentPassword) =>
+  api.post(`/auth/mfa/manage/passkeys/${id}/remove`, { currentPassword }).then((r) => r.data);
+
 export const changePassword = ({ currentPassword, newPassword }) =>
   api.post('/auth/mfa/manage/change-password', { currentPassword, newPassword }).then((r) => r.data);
 

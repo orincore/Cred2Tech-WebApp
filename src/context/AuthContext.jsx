@@ -5,6 +5,10 @@ import * as mfaApi from '../api/mfaService';
 import api, { setSuppressAuthRedirect } from '../api/axiosInstance';
 import { isPwa } from '../lib/isPwa';
 import ChooseAccess from '../components/auth/ChooseAccess';
+import {
+  MAX_SAVED_ACCOUNTS, SAVED_ACCOUNTS_KEY, canSaveAccount, listSaved, findSaved, saveAccount, refreshSaved, removeSaved, clearSaved,
+  beginAdd, endAdd, pendingAdd,
+} from '../utils/savedAccounts';
 
 const AuthContext = createContext(null);
 
@@ -73,7 +77,7 @@ const normalizeUser = (rawUser) => {
   // MFA is mandatory for every account that reaches this normalizer (MSME
   // customers use a separate context/login entirely) — ProtectedRoute reads
   // this flag to force the setup screen for accounts that don't have it yet.
-  finalUser.mfaEnabled = !!(finalUser.mfa_email_enabled || finalUser.mfa_totp_enabled);
+  finalUser.mfaEnabled = !!(finalUser.mfa_email_enabled || finalUser.mfa_totp_enabled || finalUser.mfa_passkey_enabled);
   // Gates PageTour.jsx's first-time-visit overlay — defaults to {} so every
   // read site can do a plain `user.tour_flags[pageKey]` without a null check,
   // whether this came from a fresh account (column default) or an older
@@ -85,7 +89,10 @@ const normalizeUser = (rawUser) => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [accessChoice, setAccessChoice] = useState(null);   // the person's accesses, set only when there is more than one to choose from
-  const [accessCount, setAccessCount] = useState(1);        // how many kinds of access this login has; the "Switch account" button shows only above 1
+  // Several different logins kept in this browser (see utils/savedAccounts.js). Not the same thing as the access chooser below, which is for
+  // ONE e-mail and password that holds more than one kind of access.
+  const [savedAccounts, setSavedAccounts] = useState(() => listSaved());
+  const [accessCount, setAccessCount] = useState(1);       // how many kinds of access this login has; the "Switch account" button shows only above 1
   const [token, setToken] = useState(() => localStorage.getItem('token') || getCookie('cred2tech_token'));
   const [isLoading, setIsLoading] = useState(true);
   // True the instant the liveness poll (below) finds this exact session was
@@ -134,6 +141,8 @@ export const AuthProvider = ({ children }) => {
         const finalUser = normalizeUser(userData);
         setToken(storedToken);
         setUser(finalUser);
+        // an account kept in the saved list stays current (name, role) whenever it is the one in use
+        if (refreshSaved(finalUser, storedToken)) setSavedAccounts(listSaved());
         return finalUser;
       } catch (err) {
         lastError = err;
@@ -183,6 +192,19 @@ export const AuthProvider = ({ children }) => {
     setToken(newToken);
     const finalUser = normalizeUser(rawUser);
     setUser(finalUser);
+
+    // "Add another account": this sign-in is the new account, so keep it next to the one the person came from. Any other sign-in just
+    // refreshes the entry if that account is already saved. Nothing is ever saved unless the person started "Add another account".
+    if (pendingAdd()) {
+      endAdd();
+      const saved = saveAccount(finalUser, newToken);
+      if (saved.ok) toast.success(`${finalUser.name || 'Account'} added. Switch between accounts from "Accounts" in the menu.`);
+      else if (saved.reason === 'full') toast.error(`You can keep up to ${MAX_SAVED_ACCOUNTS} accounts. Remove one first; this sign-in was not saved.`);
+      else toast.error('This account cannot be kept in the saved list.');
+    } else {
+      refreshSaved(finalUser, newToken);
+    }
+    setSavedAccounts(listSaved());
 
     // virtual_workspace_active / virtual_workspace_restricted_nav_item_ids
     // aren't on this login/MFA response shape (see normalizeUser's comment
@@ -263,6 +285,7 @@ export const AuthProvider = ({ children }) => {
     else if (method === 'EMAIL_OTP') data = await mfaApi.challengeVerifyEmailOtp(challengeToken, code, trustDevice);
     else if (method === 'MOBILE_OTP') data = await mfaApi.challengeVerifyMobileOtp(challengeToken, code, trustDevice);
     else if (method === 'BACKUP_CODE') data = await mfaApi.challengeVerifyBackupCode(challengeToken, code, trustDevice);
+    else if (method === 'PASSKEY') data = await mfaApi.challengePasskeyVerify(challengeToken, code, trustDevice);   // `code` is the device's signed answer
     else throw new Error('Unknown verification method');
     return persistSession(data.token, data.user);
   }, [persistSession]);
@@ -319,13 +342,147 @@ export const AuthProvider = ({ children }) => {
     updateTourFlagApi(pageKey, value).catch(() => {});
   }, []);
 
-  const logout = useCallback(() => {
+  // Ends one session on the server (best effort: the browser forgets it either way). Nothing waits for it and nothing depends on it.
+  const endServerSession = useCallback((tok) => {
+    if (!tok) return;
+    api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${tok}` }, skipAuthRedirect: true }).catch(() => {});
+  }, []);
+
+  // Forgets the login currently in use, leaving the saved list as it is.
+  const clearActive = useCallback(() => {
+    endServerSession(localStorage.getItem('token'));
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('roleName');
     deleteCookie('cred2tech_token');
     setToken(null);
     setUser(null);
+  }, [endServerSession]);
+
+  // Signs out of everything in this browser: the login in use AND every saved account (idle sign-out and "log out of all accounts").
+  const logout = useCallback(() => {
+    listSaved().forEach((a) => endServerSession(a.token));
+    clearSaved();
+    setSavedAccounts([]);
+    endAdd();
+    clearActive();
+  }, [clearActive, endServerSession]);
+
+  // ---- Saved accounts (several different logins in one browser) ----
+
+  // Makes `tok` the login in use and starts the app fresh on it (a full load, so nothing of the previous account stays in memory).
+  const activateToken = useCallback((tok) => {
+    localStorage.setItem('token', tok);
+    localStorage.removeItem('user');
+    localStorage.removeItem('roleName');
+    setCookie('cred2tech_token', tok, 7);
+    window.location.assign('/');
+  }, []);
+
+  // Asks the server whether a stored session is still good, with THAT token (the shared request layer keeps an explicit header).
+  const checkToken = useCallback(async (tok) => {
+    try {
+      const res = await api.get('/auth/me', { headers: { Authorization: `Bearer ${tok}` }, skipAuthRedirect: true });
+      return { ok: true, user: normalizeUser(res.data) };
+    } catch (err) {
+      return { ok: false, expired: err?.response?.status === 401 };
+    }
+  }, []);
+
+  // Switch to a saved account: check its session is still alive, keep the account being left so the person can come back, then reload on it.
+  const switchToSavedAccount = useCallback(async (id) => {
+    const target = findSaved(id);
+    if (!target) return false;
+    if (user && String(user.id) === String(id)) return true;
+    if (user) {
+      const kept = saveAccount(user, localStorage.getItem('token') || token);
+      if (!kept.ok && kept.reason === 'full') {
+        toast.error(`You can keep up to ${MAX_SAVED_ACCOUNTS} accounts. Remove one first, then switch.`);
+        return false;
+      }
+    }
+    const check = await checkToken(target.token);
+    if (!check.ok) {
+      if (check.expired) {
+        removeSaved(target.id);
+        setSavedAccounts(listSaved());
+        toast.error(`${target.name || 'That account'}'s login has expired. Use "Add another account" to sign in to it again.`);
+      } else {
+        toast.error('Could not reach the server. Check your connection and try again.');
+      }
+      return false;
+    }
+    refreshSaved(check.user, target.token);
+    activateToken(target.token);
+    return true;
+  }, [user, token, checkToken, activateToken]);
+
+  // "Add another account": keep the account in use, step to the sign-in page, and (once the new sign-in completes) keep that one too.
+  const addAnotherAccount = useCallback(() => {
+    if (!user || !canSaveAccount(user)) { toast.error('This account cannot be kept in the saved list.'); return; }
+    const kept = saveAccount(user, localStorage.getItem('token') || token);
+    if (!kept.ok) {
+      toast.error(kept.reason === 'full' ? `You can keep up to ${MAX_SAVED_ACCOUNTS} accounts. Remove one first.` : 'This account cannot be kept in the saved list.');
+      return;
+    }
+    beginAdd(user.id);
+    // only this browser forgets the login in use; its server session stays alive because it is saved
+    localStorage.removeItem('token'); localStorage.removeItem('user'); localStorage.removeItem('roleName');
+    deleteCookie('cred2tech_token');
+    window.location.assign('/login');
+  }, [user, token]);
+
+  // Backs out of "Add another account": return to the account the person came from.
+  const cancelAddAccount = useCallback(async () => {
+    const pending = pendingAdd();
+    endAdd();
+    const back = pending && findSaved(pending.from);
+    if (back) {
+      const check = await checkToken(back.token);
+      if (check.ok) { activateToken(back.token); return; }
+      if (check.expired) { removeSaved(back.id); setSavedAccounts(listSaved()); }
+    }
+    window.location.assign('/login');
+  }, [checkToken, activateToken]);
+
+  // Signs out of the account in use only. If other accounts are saved, carry on in the first one that is still signed in.
+  // Returns 'switched' (the page is reloading onto another account) or 'signed_out' (nobody is left; the caller sends the person to /login).
+  const logoutCurrentAccount = useCallback(async () => {
+    const leaving = user ? user.id : null;
+    if (leaving !== null) removeSaved(leaving);
+    endServerSession(localStorage.getItem('token'));
+    for (const next of listSaved()) {
+      const check = await checkToken(next.token);
+      if (check.ok) {
+        refreshSaved(check.user, next.token);
+        activateToken(next.token);
+        return 'switched';
+      }
+      if (check.expired) removeSaved(next.id);
+    }
+    setSavedAccounts(listSaved());
+    // nobody else is signed in here: an ordinary full sign-out (the saved list is already empty, or holds only unreachable accounts which are kept)
+    localStorage.removeItem('token'); localStorage.removeItem('user'); localStorage.removeItem('roleName');
+    deleteCookie('cred2tech_token');
+    setToken(null);
+    setUser(null);
+    return 'signed_out';
+  }, [user, endServerSession, checkToken, activateToken]);
+
+  // Removes a saved account that is not the one in use (this ends its server session too).
+  const removeSavedAccount = useCallback((id) => {
+    if (user && String(user.id) === String(id)) return;
+    const target = findSaved(id);
+    if (target) endServerSession(target.token);
+    removeSaved(id);
+    setSavedAccounts(listSaved());
+  }, [user, endServerSession]);
+
+  // The saved list is shared by every tab of this browser: keep this tab's copy current when another tab changes it.
+  useEffect(() => {
+    const onStorage = (e) => { if (e.key === SAVED_ACCOUNTS_KEY || e.key === null) setSavedAccounts(listSaved()); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   // Live "your session was revoked/banned" check — a real login (an actual
@@ -367,8 +524,9 @@ export const AuthProvider = ({ children }) => {
   const acknowledgeSessionRevoked = useCallback(() => {
     setSuppressAuthRedirect(false);
     setSessionRevoked(false);
-    logout();
-  }, [logout]);
+    // only the revoked account goes; another saved account (if any) carries on, otherwise this is a plain sign-out
+    logoutCurrentAccount();
+  }, [logoutCurrentAccount]);
 
   // Auto-logout after IDLE_TIMEOUT_MS with zero activity anywhere on the
   // page — a single setTimeout that gets cleared and restarted on every
@@ -407,6 +565,14 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated: !!token,
     accessCount,
     openAccessSwitcher,
+    savedAccounts,
+    maxSavedAccounts: MAX_SAVED_ACCOUNTS,
+    canSaveCurrentAccount: canSaveAccount(user),
+    switchToSavedAccount,
+    addAnotherAccount,
+    cancelAddAccount,
+    logoutCurrentAccount,
+    removeSavedAccount,
     login,
     verifyMfaChallenge,
     devBypassMfaChallenge,

@@ -10,6 +10,7 @@ import TravelingBorderButton from '../components/TravelingBorderButton';
 import OtpInput from '../components/OtpInput';
 import * as mfaApi from '../api/mfaService';
 import { titleFor } from '../branding/brandingStore';
+import { passkeysSupported, createPasskey, isPasskeyCancel, passkeyErrorMessage, defaultPasskeyName } from '../utils/passkey';
 
 /**
  * Mandatory MFA setup — reached two ways:
@@ -123,6 +124,26 @@ const MfaSetupPage = () => {
     }
   };
 
+  // Passkey: the device prompt (fingerprint / face / PIN) creates it, no code to type. Needs no extra step here: in the "existing" path the
+  // password was already asked above, and the server asks for it again with the request.
+  const addPasskey = async () => {
+    setStatus('loading'); setError('');
+    try {
+      const { challengeId, options } = mode === 'fresh'
+        ? await mfaApi.setupPasskeyOptions(setupToken)
+        : await mfaApi.managePasskeyOptions(password);
+      const response = await createPasskey(options);
+      const body = { challengeId, response, name: defaultPasskeyName() };
+      const data = mode === 'fresh'
+        ? await mfaApi.setupPasskeyConfirm(setupToken, body)
+        : await mfaApi.managePasskeyConfirm(body);
+      onMethodConfirmed('PASSKEY', data);
+    } catch (err) {
+      setError(isPasskeyCancel(err) ? 'The passkey prompt was cancelled. Try again.' : (passkeyErrorMessage(err) || getErrorMessage(err)));
+      setStatus('idle');
+    }
+  };
+
   const onMethodConfirmed = (method, data) => {
     setCompletedMethods((prev) => [...prev, method]);
     setCode('');
@@ -133,7 +154,7 @@ const MfaSetupPage = () => {
       setStep('backup-codes');
     } else {
       setStep('choose');
-      toast.success(`${method === 'TOTP' ? 'Authenticator app' : 'Email verification'} added.`);
+      toast.success(`${method === 'TOTP' ? 'Authenticator app' : method === 'PASSKEY' ? 'Passkey' : 'Email verification'} added.`);
     }
   };
 
@@ -240,6 +261,7 @@ const MfaSetupPage = () => {
   if (step === 'choose') {
     const totpDone = completedMethods.includes('TOTP');
     const emailDone = completedMethods.includes('EMAIL_OTP');
+    const passkeyDone = completedMethods.includes('PASSKEY');
     return cardShell(
       <>
         <div className="mb-8 text-center">
@@ -281,6 +303,21 @@ const MfaSetupPage = () => {
             </div>
             {emailDone && <span className="material-symbols-outlined text-[20px] text-emerald-600">check_circle</span>}
           </button>
+          {passkeysSupported() && (
+            <button
+              type="button"
+              disabled={passkeyDone || status === 'loading'}
+              onClick={addPasskey}
+              className="w-full flex items-center gap-4 p-4 border border-gray-200 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed transition-colors text-left bg-transparent cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[24px] text-indigo-600 dark:text-indigo-400">passkey</span>
+              <div className="flex-1">
+                <p className="text-[14px] font-bold text-[#0a1628] dark:text-[#e6edf7]">Passkey</p>
+                <p className="text-[12px] text-[#0a1628]/60 dark:text-[#e6edf7]/60">Fingerprint, face or device PIN. Also signs you in without a password.</p>
+              </div>
+              {passkeyDone && <span className="material-symbols-outlined text-[20px] text-emerald-600">check_circle</span>}
+            </button>
+          )}
         </div>
 
         {completedMethods.length > 0 && (

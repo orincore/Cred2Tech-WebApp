@@ -10,9 +10,10 @@ import TravelingBorderButton from '../components/TravelingBorderButton';
 import OtpInput from '../components/OtpInput';
 import * as mfaApi from '../api/mfaService';
 import { titleFor } from '../branding/brandingStore';
-import { isPwa } from '../lib/isPwa';
 
-const METHOD_LABEL = { TOTP: 'Authenticator App', EMAIL_OTP: 'Email Code', MOBILE_OTP: 'Text Message' };
+import { passkeysSupported, getPasskey, isPasskeyCancel, passkeyErrorMessage } from '../utils/passkey';
+
+const METHOD_LABEL = { TOTP: 'Authenticator App', EMAIL_OTP: 'Email Code', MOBILE_OTP: 'Text Message', PASSKEY: 'Passkey' };
 const RESEND_COOLDOWN_S = 30;
 
 const MfaChallengePage = () => {
@@ -38,7 +39,9 @@ const MfaChallengePage = () => {
   }, []);
   const devBypassAvailable = backendDevBypassAvailable;
 
-  const [mode, setMode] = useState(() => (methods.includes('TOTP') ? 'TOTP' : methods[0] || 'EMAIL_OTP'));
+  // A passkey only counts where the browser can use one; otherwise it is simply not offered.
+  const methodList = methods.filter((m) => m !== 'PASSKEY' || passkeysSupported());
+  const [mode, setMode] = useState(() => (methodList.includes('PASSKEY') ? 'PASSKEY' : methodList.includes('TOTP') ? 'TOTP' : methodList[0] || 'EMAIL_OTP'));
   const [showRecovery, setShowRecovery] = useState(false);
   const [code, setCode] = useState('');
   const [trustDevice, setTrustDevice] = useState(false);
@@ -94,6 +97,22 @@ const MfaChallengePage = () => {
   const redirectTarget = from ? `${from.pathname}${from.search || ''}${from.hash || ''}` : '/';
 
   const handleVerify = async () => {
+    if (mode === 'PASSKEY') {
+      setStatus('verifying');
+      setError('');
+      try {
+        const { challengeId, options } = await mfaApi.challengePasskeyOptions(challengeToken);
+        const response = await getPasskey(options);
+        await verifyMfaChallenge({ challengeToken, method: 'PASSKEY', code: { challengeId, response }, trustDevice });
+        toast.success('Signed in successfully.');
+        navigate(redirectTarget, { replace: true });
+      } catch (err) {
+        setStatus('error');
+        const msg = isPasskeyCancel(err) ? 'The passkey prompt was cancelled. Try again.' : (passkeyErrorMessage(err) || getErrorMessage(err));
+        setError(msg);
+      }
+      return;
+    }
     if (isOtpMode && !otpSent) { setError('Send a code first.'); return; }
     if (!code.trim()) { setError('Enter the code to continue.'); return; }
     setStatus('verifying');
@@ -146,6 +165,8 @@ const MfaChallengePage = () => {
           <p className="text-[#0a1628]/70 dark:text-[#e6edf7]/70 text-[14px]">
             {isBackupMode
               ? 'Enter one of your saved backup codes.'
+              : mode === 'PASSKEY'
+                ? 'Use your passkey (fingerprint, face or device PIN) to finish signing in.'
               : mode === 'TOTP'
                 ? 'Enter the 6-digit code from your authenticator app.'
                 : otpSent
@@ -162,9 +183,9 @@ const MfaChallengePage = () => {
         )}
 
         {/* Method switcher */}
-        {methods.length > 1 && !showRecovery && (
+        {methodList.length > 1 && !showRecovery && (
           <div className="flex gap-2 mb-6">
-            {methods.map((m) => (
+            {methodList.map((m) => (
               <button
                 key={m}
                 type="button"
@@ -197,6 +218,10 @@ const MfaChallengePage = () => {
               placeholder="XXXXX-XXXXX"
               className="w-full bg-transparent border-0 outline-none text-center text-[#0a1628] dark:text-[#e6edf7] text-[22px] font-bold tracking-[0.4em] p-0 focus:ring-0 placeholder-gray-400 dark:placeholder-gray-600"
             />
+          </div>
+        ) : mode === 'PASSKEY' ? (
+          <div className="mb-2 flex justify-center">
+            <span className="material-symbols-outlined text-[44px] text-indigo-600 dark:text-indigo-400">passkey</span>
           </div>
         ) : (
           <div className="mb-2">
@@ -238,27 +263,26 @@ const MfaChallengePage = () => {
         )}
         {!isOtpMode && <div className="mb-6" />}
 
-        {/* Browser-only: the installed app already keeps a 90-day session, so the 30-day option is hidden there. */}
-        {!isPwa() && (
-          <label className="flex items-center gap-2 mb-5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={trustDevice}
-              onChange={(e) => setTrustDevice(e.target.checked)}
-              className="w-4 h-4 accent-indigo-600 cursor-pointer"
-            />
-            <span className="text-[13px] font-medium text-[#0a1628] dark:text-[#e6edf7]">
-              Trust this device for 30 days
-            </span>
-          </label>
-        )}
+        {/* Shown everywhere, the installed phone app included: with several accounts on one device a person signs in and out often, and this
+            is what spares them the code for 30 days on this device (per account: each account has to be ticked once). */}
+        <label className="flex items-center gap-2 mb-5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={trustDevice}
+            onChange={(e) => setTrustDevice(e.target.checked)}
+            className="w-4 h-4 accent-indigo-600 cursor-pointer"
+          />
+          <span className="text-[13px] font-medium text-[#0a1628] dark:text-[#e6edf7]">
+            Save login on this device for 30 days
+          </span>
+        </label>
 
         <TravelingBorderButton onClick={handleVerify} disabled={status === 'verifying'} className="w-full py-3.5 text-[15px] rounded-[10px]">
           {status === 'verifying' ? (
             <div className="flex justify-center items-center w-full h-full">
               <span className="skeleton-inline" style={{ width: 56, height: 10 }} />
             </div>
-          ) : 'Verify & Continue'}
+          ) : mode === 'PASSKEY' ? 'Use passkey' : 'Verify & Continue'}
         </TravelingBorderButton>
 
         {devBypassAvailable && (
@@ -285,7 +309,7 @@ const MfaChallengePage = () => {
             <div className="flex flex-col gap-2 items-center">
               <button
                 type="button"
-                onClick={() => { setShowRecovery(false); setMode(methods.includes('TOTP') ? 'TOTP' : methods[0]); setError(''); }}
+                onClick={() => { setShowRecovery(false); setMode(methodList.includes('PASSKEY') ? 'PASSKEY' : methodList.includes('TOTP') ? 'TOTP' : methodList[0]); setError(''); }}
                 className="text-[13px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline bg-transparent border-0 cursor-pointer"
               >
                 Back to normal sign-in

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, LogOut, Search, ChevronUp, MessageSquarePlus, Sun, Moon } from 'lucide-react';
+import { ArrowLeftRight, LogOut, Search, ChevronUp, MessageSquarePlus, Sun, Moon, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { NAV_ITEMS } from '../../constants/navItems';
@@ -8,6 +8,7 @@ import { FEEDBACK_SUBMITTER_ROLES, API_CLIENT_ROLES } from '../../constants/role
 import useEsrApiFeatures from '../../hooks/useEsrApiFeatures';
 import Badge from '../ui/Badge';
 import ConfirmModal from '../ui/ConfirmModal';
+import SavedAccountsModal from '../auth/SavedAccountsModal';
 import { getInitials } from '../../utils/helpers';
 import Logo from '../Logo';
 import PoweredBy from '../PoweredBy';
@@ -23,7 +24,7 @@ const UNREAD_POLL_MS = 30000;
 
 // hiddenPaths (phones only): destinations already on the bottom tab bar, left out of this menu so nothing appears twice.
 const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) => {
-  const { user, logout, hasRole, accessCount, openAccessSwitcher } = useAuth();
+  const { user, logout, hasRole, accessCount, openAccessSwitcher, savedAccounts, canSaveCurrentAccount, logoutCurrentAccount } = useAuth();
   // ESR API clients: which of their sidebar sections to show comes from the server's feature flags (no request at all for any other role).
   const isApiClient = hasRole(API_CLIENT_ROLES);
   const esrFeatures = useEsrApiFeatures({ enabled: isApiClient });
@@ -34,10 +35,16 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const canSubmitFeedback = FEEDBACK_SUBMITTER_ROLES.includes(user?.role);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const [showAccounts, setShowAccounts] = useState(false);
+  // The account that would take over when this one signs out (the first other saved account), named in the confirmation.
+  const nextAccount = (savedAccounts || []).find((a) => !user || String(a.id) !== String(user.id)) || null;
+
+  // Signs out of this account only. With another account saved the app carries on in that one; otherwise it is a normal sign-out.
+  const handleLogout = async () => {
+    const outcome = await logoutCurrentAccount();
+    if (outcome === 'signed_out') navigate('/login');
   };
+  const handleLogoutAll = () => { setShowAccounts(false); logout(); navigate('/login'); };
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -415,14 +422,23 @@ const Sidebar = ({ isOpen, isMobile, showMobile, onClose, hiddenPaths = [] }) =>
           <ArrowLeftRight size={14} aria-hidden="true" /> Switch account
         </button>
       )}
+      {canSaveCurrentAccount && (
+        <button type="button" onClick={() => setShowAccounts(true)} className="btn btn-secondary btn-sm" data-tour="sidebar-accounts"
+          style={{ margin: '0 20px 12px', width: 'calc(100% - 40px)', display: 'inline-flex', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
+          <Users size={14} aria-hidden="true" /> {savedAccounts && savedAccounts.length > 1 ? `Accounts (${savedAccounts.length})` : 'Accounts'}
+        </button>
+      )}
       <PoweredBy inline align="left" style={{ padding: '10px 20px 14px', borderTop: '1px solid var(--sidebar-border)', color: 'var(--on-muted)' }} />
       </div>
+      <SavedAccountsModal isOpen={showAccounts} onClose={() => setShowAccounts(false)} onLogoutAll={handleLogoutAll} />
       <ConfirmModal
         isOpen={showLogoutConfirm}
         onClose={() => setShowLogoutConfirm(false)}
         onConfirm={() => { setShowLogoutConfirm(false); handleLogout(); }}
         title="Confirm Logout"
-        message="Are you sure you want to logout? You will need to sign in again to access your account."
+        message={nextAccount
+          ? `Log out of ${user?.name || 'this account'}? You will be switched to ${nextAccount.name || nextAccount.email}, who stays signed in.`
+          : 'Are you sure you want to logout? You will need to sign in again to access your account.'}
         confirmLabel="Logout"
         cancelLabel="Cancel"
         danger
