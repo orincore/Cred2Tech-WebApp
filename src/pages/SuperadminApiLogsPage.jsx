@@ -224,7 +224,7 @@ const LogDetailModal = ({ logId, orgId, esrRequestId, source, onClose }) => {
     // A call an API client made to the ESR API has its own detail (its number means nothing among the vendor logs).
     const request = esrRequestId
       ? api.get(`/admin/api-logs/esr/${esrRequestId}/detail`)
-      : api.get(`/admin/api-logs/${logId}/detail`, { params: { ...(orgId ? { org_id: orgId } : {}), ...(source === 'VENDOR_CALL' ? { source } : {}) } });
+      : api.get(`/admin/api-logs/${logId}/detail`, { params: { ...(orgId ? { org_id: orgId } : {}), ...(source === 'VENDOR_CALL' || source === 'SMS' ? { source } : {}) } });
     request
       .then((res) => { if (!cancelled) setDetail(res.data); })
       .catch((err) => { if (!cancelled) setError(err.response?.data?.error || 'Failed to load log detail'); })
