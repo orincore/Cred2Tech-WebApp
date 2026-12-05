@@ -116,7 +116,12 @@ const LoginPage = () => {
     setPasskeyBusy(true);
     setApiError('');
     try {
-      const { challengeId, options } = await passkeyLoginOptions(email.trim());
+      const { available, challengeId, options } = await passkeyLoginOptions(email.trim());
+      // No passkey for this e-mail on this site: say so here and never open the device prompt.
+      if (!available) {
+        setApiError('No passkey is set up for this email on this website. Sign in with your password instead.');
+        return;
+      }
       const response = await getPasskey(options);
       const result = await passkeyLoginVerify({ challengeId, response });
       applyTrustedDeviceLogin(result);
