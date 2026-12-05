@@ -298,7 +298,7 @@ const LoginPage = () => {
                     value={password}
                     onChange={e => { setPassword(e.target.value); setApiError(''); }}
                     onKeyDown={handleKeyDown}
-                    placeholder="••••••••"
+                    placeholder="Enter your password"
                     autoComplete="current-password"
                     className="form-control"
                     style={{ paddingRight: 28 }}
